@@ -1,55 +1,63 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import api from '../../api/axios';
-import type { User, Appointment } from '../../types/index';
+import type { User } from '../../types/index';
+import { useAuthStore } from '../../store/authStore';
 import { Search, UserIcon, Stethoscope, ShieldCheck, ChevronLeft, ChevronRight } from 'lucide-react';
 import { format } from 'date-fns';
+import toast from 'react-hot-toast';
 
 const PAGE_SIZE = 10;
 
 const Users = () => {
-  const [patients, setPatients] = useState<User[]>([]);
-  const [doctors, setDoctors] = useState<User[]>([]);
+  const { user: currentUser } = useAuthStore();
+  const [users, setUsers] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
-  const [tab, setTab] = useState<'patients' | 'doctors'>('patients');
+  const [tab, setTab] = useState<'all' | 'patient' | 'doctor' | 'admin'>('all');
   const [page, setPage] = useState(1);
+  const [togglingId, setTogglingId] = useState('');
 
-  useEffect(() => {
-    const fetchAll = async () => {
-      try {
-        const [pRes, dRes] = await Promise.all([
-          api.get('/appointments?limit=200'),
-          api.get('/users/doctors'),
-        ]);
-        setDoctors(dRes.data.data);
-        // Extract unique patients from appointments
-        const seen = new Set<string>();
-        const patientList: User[] = [];
-        (pRes.data.data as Appointment[]).forEach((a) => {
-          const p = a.patientId as User;
-          if (p?._id && !seen.has(p._id)) {
-            seen.add(p._id);
-            patientList.push(p);
-          }
-        });
-        setPatients(patientList);
-      } catch {
-        // silent fail
-      } finally {
-        setLoading(false);
-      }
-    };
-    void fetchAll();
+  const fetchAll = useCallback(async () => {
+    setLoading(true);
+    try {
+      const res = await api.get('/admin/users?limit=50');
+      setUsers((res.data.data as User[]) || []);
+    } catch {
+      toast.error('Failed to load users');
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
-  const handleTabChange = (t: 'patients' | 'doctors') => {
+  useEffect(() => {
+    void fetchAll();
+  }, [fetchAll]);
+
+  const handleTabChange = (t: 'all' | 'patient' | 'doctor' | 'admin') => {
     setTab(t);
     setSearch('');
     setPage(1);
   };
 
-  const list = tab === 'doctors' ? doctors : patients;
-  const filtered = list.filter(u =>
+  const handleToggleStatus = async (u: User) => {
+    setTogglingId(u._id);
+    try {
+      const nextActive = !u.isActive;
+      await api.patch(`/admin/users/${u._id}/toggle`, { isActive: nextActive });
+      toast.success(`User ${nextActive ? 'activated' : 'deactivated'}`);
+      setUsers((prev) =>
+        prev.map((item) => (item._id === u._id ? { ...item, isActive: nextActive } : item))
+      );
+    } catch (err: unknown) {
+      const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
+      toast.error(msg || 'Failed to update user status');
+    } finally {
+      setTogglingId('');
+    }
+  };
+
+  const roleFiltered = tab === 'all' ? users : users.filter((u) => u.role === tab);
+  const filtered = roleFiltered.filter((u) =>
     `${u.firstName ?? ''} ${u.lastName ?? ''} ${u.email ?? ''}`.toLowerCase().includes(search.toLowerCase())
   );
   const totalPages = Math.ceil(filtered.length / PAGE_SIZE);
@@ -57,8 +65,15 @@ const Users = () => {
 
   const roleIcon = (role?: string) => {
     if (role === 'doctor') return <Stethoscope size={14} className="text-purple-600" />;
-    if (role === 'admin')  return <ShieldCheck  size={14} className="text-red-600"    />;
+    if (role === 'admin') return <ShieldCheck size={14} className="text-red-600" />;
     return <UserIcon size={14} className="text-blue-600" />;
+  };
+
+  const tabCounts = {
+    all: users.length,
+    patient: users.filter((u) => u.role === 'patient').length,
+    doctor: users.filter((u) => u.role === 'doctor').length,
+    admin: users.filter((u) => u.role === 'admin').length,
   };
 
   return (
@@ -69,8 +84,8 @@ const Users = () => {
       </div>
 
       {/* Tabs */}
-      <div className="flex gap-2">
-        {(['patients', 'doctors'] as const).map(t => (
+      <div className="flex gap-2 flex-wrap">
+        {(['all', 'patient', 'doctor', 'admin'] as const).map((t) => (
           <button
             key={t}
             onClick={() => handleTabChange(t)}
@@ -80,7 +95,7 @@ const Users = () => {
                 : 'bg-white text-gray-600 border border-gray-200 hover:bg-gray-50'
             }`}
           >
-            {t} ({t === 'doctors' ? doctors.length : patients.length})
+            {t === 'all' ? 'All Users' : `${t}s`} ({tabCounts[t]})
           </button>
         ))}
       </div>
@@ -90,7 +105,7 @@ const Users = () => {
         <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
         <input
           value={search}
-          onChange={e => { setSearch(e.target.value); setPage(1); }}
+          onChange={(e) => { setSearch(e.target.value); setPage(1); }}
           placeholder="Search users..."
           className="w-full pl-9 pr-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
         />
@@ -101,7 +116,7 @@ const Users = () => {
         <table className="w-full">
           <thead className="bg-gray-50 border-b border-gray-100">
             <tr>
-              {['User', 'Email', 'Role', 'Status', 'Joined'].map(h => (
+              {['User', 'Email', 'Role', 'Status', 'Joined', 'Action'].map((h) => (
                 <th key={h} className="text-left px-4 py-3 text-xs font-medium text-gray-500 uppercase tracking-wide">
                   {h}
                 </th>
@@ -122,16 +137,17 @@ const Users = () => {
                   <td className="px-4 py-3"><div className="h-3.5 bg-gray-100 rounded w-16 animate-pulse" /></td>
                   <td className="px-4 py-3"><div className="h-5 bg-gray-100 rounded-full w-14 animate-pulse" /></td>
                   <td className="px-4 py-3"><div className="h-3.5 bg-gray-100 rounded w-24 animate-pulse" /></td>
+                  <td className="px-4 py-3"><div className="h-6 bg-gray-100 rounded w-20 animate-pulse" /></td>
                 </tr>
               ))
             ) : paginated.length === 0 ? (
               <tr>
-                <td colSpan={5} className="text-center py-8 text-gray-400">
+                <td colSpan={6} className="text-center py-8 text-gray-400">
                   {search ? 'No users match your search' : 'No users found'}
                 </td>
               </tr>
             ) : (
-              paginated.map(u => (
+              paginated.map((u) => (
                 <tr key={u._id} className="hover:bg-gray-50 transition">
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-3">
@@ -147,9 +163,7 @@ const Users = () => {
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-1.5">
                       {roleIcon(u.role)}
-                      <span className="text-sm capitalize text-gray-700">
-                        {u.role || tab.slice(0, -1)}
-                      </span>
+                      <span className="text-sm capitalize text-gray-700">{u.role}</span>
                     </div>
                   </td>
                   <td className="px-4 py-3">
@@ -161,6 +175,23 @@ const Users = () => {
                   </td>
                   <td className="px-4 py-3 text-sm text-gray-400">
                     {u.createdAt ? format(new Date(u.createdAt), 'MMM dd, yyyy') : '—'}
+                  </td>
+                  <td className="px-4 py-3">
+                    {u._id !== currentUser?._id ? (
+                      <button
+                        onClick={() => handleToggleStatus(u)}
+                        disabled={togglingId === u._id}
+                        className={`px-2.5 py-1 rounded-lg text-xs font-medium border transition disabled:opacity-50 ${
+                          u.isActive
+                            ? 'text-red-600 border-red-200 hover:bg-red-50'
+                            : 'text-green-600 border-green-200 hover:bg-green-50'
+                        }`}
+                      >
+                        {togglingId === u._id ? '...' : u.isActive ? 'Deactivate' : 'Activate'}
+                      </button>
+                    ) : (
+                      <span className="text-xs text-gray-400">You</span>
+                    )}
                   </td>
                 </tr>
               ))
@@ -176,13 +207,13 @@ const Users = () => {
             </p>
             <div className="flex items-center gap-2">
               <button
-                onClick={() => setPage(p => Math.max(1, p - 1))}
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
                 disabled={page === 1}
                 className="p-1.5 rounded-lg border border-gray-200 disabled:opacity-40 hover:bg-gray-50 transition"
               >
                 <ChevronLeft size={15} />
               </button>
-              {Array.from({ length: totalPages }, (_, i) => i + 1).map(p => (
+              {Array.from({ length: totalPages }, (_, i) => i + 1).map((p) => (
                 <button
                   key={p}
                   onClick={() => setPage(p)}
@@ -196,7 +227,7 @@ const Users = () => {
                 </button>
               ))}
               <button
-                onClick={() => setPage(p => Math.min(totalPages, p + 1))}
+                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
                 disabled={page === totalPages}
                 className="p-1.5 rounded-lg border border-gray-200 disabled:opacity-40 hover:bg-gray-50 transition"
               >

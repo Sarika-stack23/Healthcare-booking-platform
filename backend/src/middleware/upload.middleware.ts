@@ -1,11 +1,16 @@
 import multer, { FileFilterCallback } from 'multer';
 import path from 'path';
 import fs from 'fs';
+import crypto from 'crypto';
 import { Request } from 'express';
 import { v4 as uuidv4 } from 'uuid';
 import { env } from '../config/env';
 import { ApiError } from '../utils/ApiError';
 import { logger } from '../utils/logger';
+
+export const getUploadDir = (): string => {
+  return process.env.VERCEL ? path.join('/tmp', 'uploads') : env.upload.uploadPath;
+};
 
 // ─── Allowed MIME Types ───────────────────────────────────────────────────────
 
@@ -26,7 +31,7 @@ const ALLOWED_EXTENSIONS = ['.pdf', '.jpg', '.jpeg', '.png', '.webp', '.doc', '.
 
 const localStorage = multer.diskStorage({
   destination: (_req: Request, _file: Express.Multer.File, cb) => {
-    const uploadDir = env.upload.uploadPath;
+    const uploadDir = getUploadDir();
 
     if (!fs.existsSync(uploadDir)) {
       fs.mkdirSync(uploadDir, { recursive: true });
@@ -82,7 +87,7 @@ export const uploadSingle = upload.single('file');
 // ─── Helper: Get Storage Key ──────────────────────────────────────────────────
 
 export const getStorageKey = (filename: string): string => {
-  return `${env.upload.uploadPath}${filename}`;
+  return path.join(getUploadDir(), filename);
 };
 
 // ─── Helper: Delete Local File ────────────────────────────────────────────────
@@ -105,13 +110,34 @@ export const deleteLocalFile = (storageKey: string): void => {
 
 // ─── Helper: Generate Temp Signed URL (Local) ────────────────────────────────
 
+const signDownloadParams = (filename: string, expires: string): string => {
+  return crypto
+    .createHmac('sha256', env.jwt.accessSecret)
+    .update(`${filename}:${expires}`)
+    .digest('hex');
+};
+
+export const verifyLocalSignedUrl = (
+  filename: string,
+  expires: string,
+  signature: string
+): boolean => {
+  if (!filename || !expires || !signature) return false;
+  const expected = signDownloadParams(filename, expires);
+  const sigBuf = Buffer.from(signature, 'utf8');
+  const expBuf = Buffer.from(expected, 'utf8');
+  if (sigBuf.length !== expBuf.length) return false;
+  return crypto.timingSafeEqual(sigBuf, expBuf);
+};
+
 export const generateLocalSignedUrl = (
   req: Request,
   storageKey: string,
   expiresInSeconds = 3600
 ): string => {
   const baseUrl = `${req.protocol}://${req.get('host')}`;
-  const expiry = Date.now() + expiresInSeconds * 1000;
-  // Simple expiry-based URL (not cryptographically signed — use S3 in production)
-  return `${baseUrl}/api/records/file/${path.basename(storageKey)}?expires=${expiry}`;
+  const filename = path.basename(storageKey);
+  const expiry = String(Date.now() + expiresInSeconds * 1000);
+  const sig = signDownloadParams(filename, expiry);
+  return `${baseUrl}/api/records/file/${encodeURIComponent(filename)}?expires=${expiry}&sig=${sig}`;
 };

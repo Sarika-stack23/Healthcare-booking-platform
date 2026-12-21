@@ -27,27 +27,47 @@ const Schedule = () => {
     const fetchSchedule = async () => {
       try {
         const res = await api.get(`/doctors/${user?._id}/availability`);
-        if (res.data.data?.weeklySchedule?.length) {
-          setSchedule(res.data.data.weeklySchedule);
+        const weekly = res.data.data?.availability?.weeklySchedule as DaySchedule[] | undefined;
+        if (weekly?.length) {
+          setSchedule(weekly);
         }
-      } catch {}
+      } catch {
+        toast.error('Failed to load schedule');
+      }
     };
     if (user?._id) fetchSchedule();
   }, [user]);
 
   const toggleDay = (index: number) => {
-    setSchedule(prev => prev.map((d, i) =>
-      i === index ? { ...d, isAvailable: !d.isAvailable } : d
-    ));
+    setSchedule(prev => prev.map((d, i) => {
+      if (i !== index) return d;
+      const nextAvailable = !d.isAvailable;
+      return {
+        ...d,
+        isAvailable: nextAvailable,
+        slots: nextAvailable && d.slots.length === 0 ? [{ start: '09:00', end: '17:00' }] : d.slots,
+      };
+    }));
   };
 
   const updateSlot = (dayIndex: number, field: 'start' | 'end', value: string) => {
-    setSchedule(prev => prev.map((d, i) =>
-      i === dayIndex ? { ...d, slots: [{ ...d.slots[0], [field]: value }] } : d
-    ));
+    setSchedule(prev => prev.map((d, i) => {
+      if (i !== dayIndex) return d;
+      const baseSlot = d.slots[0] ?? { start: '09:00', end: '17:00' };
+      return { ...d, slots: [{ ...baseSlot, [field]: value }] };
+    }));
   };
 
   const handleSave = async () => {
+    for (const day of schedule) {
+      if (day.isAvailable) {
+        const slot = day.slots[0];
+        if (!slot || slot.start >= slot.end) {
+          toast.error(`Invalid time range on ${day.dayOfWeek}: end time must be after start time`);
+          return;
+        }
+      }
+    }
     setSaving(true);
     try {
       await api.post(`/doctors/${user?._id}/availability/weekly`, { schedule });

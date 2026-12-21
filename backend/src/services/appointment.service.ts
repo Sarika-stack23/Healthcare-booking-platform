@@ -12,6 +12,11 @@ import {
 } from '../validators/appointment.validator';
 import { IPaginatedResponse, IUserRole } from '../types';
 
+const parseUtcDate = (dateStr: string): Date => {
+  const [y, m, d] = dateStr.split('T')[0].split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, d, 0, 0, 0, 0));
+};
+
 // ─── Book Appointment ─────────────────────────────────────────────────────────
 
 export const bookAppointment = async (
@@ -32,8 +37,7 @@ export const bookAppointment = async (
     throw ApiError.badRequest('You cannot book an appointment with yourself');
   }
 
-  const scheduledDate = new Date(input.scheduledDate);
-  scheduledDate.setHours(0, 0, 0, 0);
+  const scheduledDate = parseUtcDate(input.scheduledDate);
 
   const { slots: availableSlots } = await getAvailableSlots(
     input.doctorId,
@@ -224,8 +228,7 @@ export const rescheduleAppointment = async (
     );
   }
 
-  const newDate = new Date(input.scheduledDate);
-  newDate.setHours(0, 0, 0, 0);
+  const newDate = parseUtcDate(input.scheduledDate);
 
   const conflict = await Appointment.findOne({
     _id: { $ne: appointmentId },
@@ -323,7 +326,8 @@ export const cancelAppointment = async (
 export const completeAppointment = async (
   appointmentId: string,
   doctorId: string,
-  ipAddress?: string
+  ipAddress?: string,
+  noteContent?: string
 ): Promise<IAppointmentDocument> => {
   const appointment = await Appointment.findById(appointmentId);
   if (!appointment) throw ApiError.notFound('Appointment not found');
@@ -340,6 +344,13 @@ export const completeAppointment = async (
 
   appointment.status = 'completed';
   appointment.completedAt = new Date();
+  if (noteContent && noteContent.trim()) {
+    appointment.notes.push({
+      content: noteContent.trim(),
+      addedBy: new Types.ObjectId(doctorId),
+      addedAt: new Date(),
+    });
+  }
   appointment.auditLog.push({
     action: 'COMPLETED',
     performedBy: new Types.ObjectId(doctorId),

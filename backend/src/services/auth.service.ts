@@ -178,10 +178,10 @@ export const forgotPassword = async (
 ): Promise<string> => {
   const user = await User.findOne({ email });
 
-  // Always respond with success to prevent email enumeration
+  // In development, don't expose a fake message as resetToken when user doesn't exist
   if (!user) {
     logger.warn(`Password reset requested for non-existent email: ${email}`);
-    return 'If this email exists, a reset link has been sent.';
+    return '';
   }
 
   // Generate a secure reset token

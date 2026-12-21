@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import api from '../../api/axios';
 import type { Appointment, User } from '../../types/index';
 import { Calendar, CheckCircle, XCircle, Stethoscope } from 'lucide-react';
-import { format } from 'date-fns';
+import { formatScheduledDate, getUserDisplayName } from '../../utils/date';
+import toast from 'react-hot-toast';
 
 const statusColorMap: Record<string, string> = {
   scheduled:   'bg-blue-100 text-blue-700',
@@ -19,14 +20,16 @@ const AdminDashboard = () => {
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const [apptRes, usersRes] = await Promise.all([
+        const [apptRes, usersRes, analyticsRes] = await Promise.all([
           api.get('/appointments?limit=100'),
           api.get('/users/doctors'),
+          api.get('/admin/analytics/appointments').catch(() => null),
         ]);
         setAppointments(apptRes.data.data);
         setDoctors(usersRes.data.data);
+        void analyticsRes;
       } catch {
-        // silent fail
+        toast.error('Failed to load dashboard data');
       } finally {
         setLoading(false);
       }
@@ -97,15 +100,14 @@ const AdminDashboard = () => {
                 return (
                   <div key={appt._id} className="p-4">
                     <div className="flex items-center justify-between mb-1">
-                      <p className="text-sm font-medium text-gray-900">{patient?.fullName}</p>
+                      <p className="text-sm font-medium text-gray-900">{getUserDisplayName(patient, 'Patient')}</p>
                       <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${statusColorMap[appt.status] ?? 'bg-gray-100 text-gray-700'}`}>
                         {appt.status}
                       </span>
                     </div>
                     <p className="text-xs text-gray-500">
-                      Dr. {doctor?.fullName} • {appt.scheduledTime} •{' '}
-                      {/* Fixed: T00:00:00 appended */}
-                      {format(new Date(appt.scheduledDate + 'T00:00:00'), 'MMM dd')}
+                      Dr. {getUserDisplayName(doctor, 'Doctor')} • {appt.scheduledTime} •{' '}
+                      {formatScheduledDate(appt.scheduledDate, 'MMM dd')}
                     </p>
                   </div>
                 );

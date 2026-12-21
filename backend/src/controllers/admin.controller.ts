@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import * as AdminService from '../services/admin.service';
+import { ApiError } from '../utils/ApiError';
 
 // ─── List All Users ───────────────────────────────────────────────────────────
 
@@ -41,8 +42,11 @@ export const toggleUser = async (
   next: NextFunction
 ): Promise<void> => {
   try {
-    const { isActive } = req.body as { isActive: boolean };
-    const user = await AdminService.adminToggleUser(req.params.id, isActive);
+    const { isActive } = req.body as { isActive?: unknown };
+    if (typeof isActive !== 'boolean') {
+      throw ApiError.badRequest('isActive must be a boolean');
+    }
+    const user = await AdminService.adminToggleUser(req.params.id, isActive, req.user!.userId);
 
     res.status(200).json({
       success: true,

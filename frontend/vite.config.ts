@@ -6,10 +6,11 @@ export default defineConfig({
   server: {
     proxy: {
       '/api': {
-        target: 'https://healthcare-booking-platform-tl1j.vercel.app',
+        target: process.env.VITE_PROXY_TARGET || 'http://localhost:5001',
         changeOrigin: true,
-        secure: true,
+        secure: false,
       },
     },
   },
 })
+

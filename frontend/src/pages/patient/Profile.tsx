@@ -23,7 +23,7 @@ const Profile = () => {
     defaultValues: {
       firstName: user?.firstName ?? '',
       lastName: user?.lastName ?? '',
-      phone: '',
+      phone: user?.phone ?? '',
     },
   });
 
@@ -31,14 +31,18 @@ const Profile = () => {
     reset({
       firstName: user?.firstName ?? '',
       lastName: user?.lastName ?? '',
-      phone: '',
+      phone: user?.phone ?? '',
     });
   }, [user, reset]);
 
   const onSubmit = async (data: ProfileFormData) => {
     try {
-      const res = await api.put('/users/profile', data);
-      // Fixed: explicit type cast so updateUser gets the correct User type
+      const payload = {
+        firstName: data.firstName.trim(),
+        lastName: data.lastName.trim(),
+        phone: data.phone.trim() ? data.phone.trim() : null,
+      };
+      const res = await api.put('/users/profile', payload);
       updateUser(res.data.data.user as UserType);
       toast.success('Profile updated!');
     } catch (err: unknown) {

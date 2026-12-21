@@ -249,7 +249,7 @@ const Records = () => {
                   ref={fileRef}
                   type="file"
                   className="hidden"
-                  accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx"
+                  accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx,.txt"
                   onChange={e => setFile(e.target.files?.[0] ?? null)}
                 />
               </div>

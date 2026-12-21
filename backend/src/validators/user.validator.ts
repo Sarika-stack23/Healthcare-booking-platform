@@ -20,14 +20,25 @@ export const updateProfileSchema = z.object({
   phone: z
     .string()
     .trim()
-    .regex(/^\+?[\d\s\-()]{7,15}$/, 'Please provide a valid phone number')
+    .transform((v) => (v === '' ? null : v))
+    .refine(
+      (v) => v === null || /^\+?[\d\s\-()]{7,15}$/.test(v),
+      'Please provide a valid phone number'
+    )
     .optional()
     .nullable(),
 
   // Patient-specific
   patientProfile: z
     .object({
-      dateOfBirth: z.string().datetime().optional().nullable(),
+      dateOfBirth: z
+        .string()
+        .refine(
+          (v) => /^\d{4}-\d{2}-\d{2}$/.test(v) || !isNaN(Date.parse(v)),
+          'Invalid date of birth format'
+        )
+        .optional()
+        .nullable(),
       bloodGroup: z
         .enum(['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'])
         .optional()

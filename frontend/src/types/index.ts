@@ -2,18 +2,32 @@ export interface User {
   _id: string;
   firstName: string;
   lastName: string;
-  fullName: string;
+  fullName?: string;
   email: string;
+  phone?: string;
   role: 'patient' | 'doctor' | 'admin';
   isActive: boolean;
   isEmailVerified: boolean;
-  patientProfile?: { allergies: string[] };
+  patientProfile?: {
+    dateOfBirth?: string;
+    bloodGroup?: string;
+    allergies?: string[];
+  };
   doctorProfile?: {
     specialization: string;
     consultationFee: number;
-    qualifications: string[];
+    qualifications?: string[];
+    experienceYears?: number;
+    bio?: string;
   };
   createdAt: string;
+}
+
+export interface AppointmentNote {
+  _id?: string;
+  content: string;
+  addedBy: string;
+  addedAt: string;
 }
 
 export interface Appointment {
@@ -26,15 +40,27 @@ export interface Appointment {
   status: 'scheduled' | 'confirmed' | 'completed' | 'cancelled' | 'no_show';
   reasonForVisit: string;
   consultationFee: number;
-  cancelReason?: string;
+  cancellationReason?: string;
   completedAt?: string;
-  notes?: string;
+  notes?: AppointmentNote[];
   auditLog: Array<{
     action: string;
     performedBy: string;
     performedAt: string;
     details?: string;
   }>;
+  createdAt: string;
+}
+
+export interface NotificationItem {
+  _id: string;
+  userId: string;
+  type: 'email' | 'sms' | 'push';
+  template: string;
+  subject?: string;
+  body: string;
+  recipient: string;
+  status: 'pending' | 'sent' | 'failed' | 'retrying';
   createdAt: string;
 }
 

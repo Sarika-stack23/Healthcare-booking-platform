@@ -4,7 +4,8 @@ import { Request } from 'express';
 import MedicalRecord, { IMedicalRecordDocument } from '../models/MedicalRecord';
 import { ApiError } from '../utils/ApiError';
 import { createAuditLog, AuditActions } from '../utils/auditLog';
-import { deleteLocalFile, generateLocalSignedUrl } from '../middleware/upload.middleware';
+import { deleteLocalFile, generateLocalSignedUrl, verifyLocalSignedUrl, getUploadDir } from '../middleware/upload.middleware';
+import Appointment from '../models/Appointment';
 import { UploadRecordInput, ListRecordsQuery } from '../validators/record.validator';
 import { IPaginatedResponse, IUserRole } from '../types';
 
@@ -30,7 +31,7 @@ export const uploadRecord = async (
     throw ApiError.forbidden('You do not have permission to upload records');
   }
 
-  const storageKey = `${file.destination}${file.filename}`;
+  const storageKey = path.join(file.destination, file.filename);
 
   const record = await MedicalRecord.create({
     patientId,
@@ -80,7 +81,22 @@ export const listRecords = async (
   if (role === 'patient') {
     filter.patientId = userId;
   } else if (role === 'doctor') {
-    if (patientId) filter.patientId = patientId;
+    // Only allow doctors to view records they uploaded or belonging to patients they have appointments with
+    const doctorPatientIds = await Appointment.distinct('patientId', { doctorId: userId });
+    if (patientId) {
+      const hasRelation = doctorPatientIds.some((id) => id.toString() === patientId);
+      if (!hasRelation) {
+        filter.uploadedBy = userId;
+        filter.patientId = patientId;
+      } else {
+        filter.patientId = patientId;
+      }
+    } else {
+      filter.$or = [
+        { uploadedBy: userId },
+        { patientId: { $in: doctorPatientIds } },
+      ];
+    }
   } else if (role === 'admin') {
     if (patientId) filter.patientId = patientId;
   }
@@ -149,8 +165,18 @@ export const getRecordById = async (
   const isPatient = record.patientId._id.toString() === userId;
   const isUploader = record.uploadedBy._id.toString() === userId;
 
-  if (role !== 'admin' && !isPatient && !isUploader && role !== 'doctor') {
-    throw ApiError.forbidden('You do not have access to this record');
+  if (role !== 'admin' && !isPatient && !isUploader) {
+    if (role === 'doctor') {
+      const hasAppointment = await Appointment.exists({
+        doctorId: userId,
+        patientId: record.patientId._id,
+      });
+      if (!hasAppointment) {
+        throw ApiError.forbidden('You do not have access to this record');
+      }
+    } else {
+      throw ApiError.forbidden('You do not have access to this record');
+    }
   }
 
   await createAuditLog({
@@ -179,8 +205,18 @@ export const generateDownloadUrl = async (
   const isPatient = record.patientId.toString() === userId;
   const isUploader = record.uploadedBy.toString() === userId;
 
-  if (role !== 'admin' && !isPatient && !isUploader && role !== 'doctor') {
-    throw ApiError.forbidden('You do not have permission to download this file');
+  if (role !== 'admin' && !isPatient && !isUploader) {
+    if (role === 'doctor') {
+      const hasAppointment = await Appointment.exists({
+        doctorId: userId,
+        patientId: record.patientId,
+      });
+      if (!hasAppointment) {
+        throw ApiError.forbidden('You do not have permission to download this file');
+      }
+    } else {
+      throw ApiError.forbidden('You do not have permission to download this file');
+    }
   }
 
   const expiresIn = 3600;
@@ -248,15 +284,25 @@ export const deleteRecord = async (
 
 export const getLocalFilePath = async (
   filename: string,
-  expiresParam: string
+  expiresParam: string,
+  sigParam?: string
 ): Promise<string> => {
+  const sanitized = path.basename(filename);
+
   const expires = parseInt(expiresParam, 10);
-  if (isNaN(expires) || Date.now() > expires) {
+  if (!expiresParam || isNaN(expires) || Date.now() > expires) {
     throw ApiError.unauthorized('Download link has expired');
   }
 
-  const sanitized = path.basename(filename);
-  const filePath = path.join(process.cwd(), 'uploads', sanitized);
+  if (!sigParam || !verifyLocalSignedUrl(sanitized, expiresParam, sigParam)) {
+    throw ApiError.unauthorized('Invalid download link signature');
+  }
+
+  const uploadDir = path.resolve(getUploadDir());
+  const filePath = path.resolve(uploadDir, sanitized);
+  if (!filePath.startsWith(uploadDir + path.sep)) {
+    throw ApiError.badRequest('Invalid file path');
+  }
 
   return filePath;
 };

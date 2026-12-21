@@ -39,7 +39,10 @@ const App = () => {
           user?.role === 'doctor' ? '/doctor/dashboard' :
           user?.role === 'admin' ? '/admin/dashboard' : '/dashboard'
         } />} />
-        <Route path="/register" element={!isAuthenticated ? <Register /> : <Navigate to="/dashboard" />} />
+        <Route path="/register" element={!isAuthenticated ? <Register /> : <Navigate to={
+          user?.role === 'doctor' ? '/doctor/dashboard' :
+          user?.role === 'admin' ? '/admin/dashboard' : '/dashboard'
+        } />} />
 
         {/* Patient routes */}
         <Route path="/dashboard" element={

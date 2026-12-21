@@ -136,10 +136,15 @@ export const completeAppointment = async (
   next: NextFunction
 ): Promise<void> => {
   try {
+    const notes = typeof (req.body as { notes?: unknown })?.notes === 'string'
+      ? (req.body as { notes: string }).notes
+      : undefined;
+
     const appointment = await AppointmentService.completeAppointment(
       req.params.id,
       req.user!.userId,
-      req.ip
+      req.ip,
+      notes
     );
 
     res.status(200).json({

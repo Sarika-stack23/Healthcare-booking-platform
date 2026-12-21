@@ -48,6 +48,8 @@ export const validateMultiple = (schemas: Partial<Record<ValidateTarget, ZodSche
             message: e.message,
           }));
           allErrors.push(...errors);
+        } else {
+          return next(error);
         }
       }
     }

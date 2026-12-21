@@ -17,7 +17,7 @@ export const authenticate = async (req: Request, _res: Response, next: NextFunct
     if (!user) throw ApiError.unauthorized('User no longer exists');
     if (!user.isActive) throw ApiError.unauthorized('Account has been deactivated');
 
-    req.user = { userId: payload.userId, email: payload.email, role: payload.role };
+    req.user = { userId: payload.userId, email: payload.email, role: user.role };
     next();
   } catch (error) {
     if (error instanceof ApiError) return next(error);
@@ -34,7 +34,7 @@ export const optionalAuthenticate = async (req: Request, _res: Response, next: N
     const payload = verifyAccessToken(token);
     const user = await User.findById(payload.userId).select('isActive role');
     if (user && user.isActive) {
-      req.user = { userId: payload.userId, email: payload.email, role: payload.role };
+      req.user = { userId: payload.userId, email: payload.email, role: user.role };
     }
     next();
   } catch { next(); }

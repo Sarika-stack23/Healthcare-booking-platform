@@ -113,7 +113,7 @@ export const forgotPassword = async (
     res.status(200).json({
       success: true,
       message: 'If this email exists, a reset link has been sent.',
-      ...(process.env.NODE_ENV !== 'production' && { resetToken }),
+      ...(process.env.NODE_ENV !== 'production' && resetToken && { resetToken }),
     });
   } catch (error) {
     next(error);

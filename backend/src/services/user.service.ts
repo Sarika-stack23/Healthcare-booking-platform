@@ -167,8 +167,15 @@ export const listDoctors = async (
 
   const totalPages = Math.ceil(total / limit);
 
+  const sanitizedDoctors = doctors.map((d) => {
+    const rest = { ...(d as unknown as Record<string, unknown>) };
+    delete rest['__v'];
+    rest['fullName'] = `${d.firstName} ${d.lastName}`.trim();
+    return rest;
+  });
+
   return {
-    data: doctors as unknown as IUserDocument[],
+    data: sanitizedDoctors as unknown as IUserDocument[],
     pagination: {
       total,
       page,

@@ -32,6 +32,9 @@ import { swaggerSpec } from './config/swagger';
 
 const app = express();
 
+// Trust first proxy (required for accurate req.ip / rate limiting behind Vercel/nginx)
+app.set('trust proxy', 1);
+
 // ─── Security Middleware ──────────────────────────────────────────────────────
 
 app.use(
@@ -122,6 +125,17 @@ app.use((req: Request, res: Response, next: NextFunction) => {
 app.use(globalRateLimit);
 
 // ─── Health Check Endpoints ───────────────────────────────────────────────────
+
+app.get('/', (_req: Request, res: Response) => {
+  res.status(200).json({
+    success: true,
+    message: 'MedAILockr Healthcare API is running',
+    version: '1.0.0',
+    health: '/health',
+    api: '/api',
+    documentation: '/api/docs',
+  });
+});
 
 app.get('/health', (_req: Request, res: Response) => {
   res.status(200).json({

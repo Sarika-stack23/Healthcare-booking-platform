@@ -125,9 +125,9 @@ export const serveFile = async (
 ): Promise<void> => {
   try {
     const { filename } = req.params;
-    const { expires } = req.query as { expires: string };
+    const { expires, sig } = req.query as { expires: string; sig?: string };
 
-    const filePath = await RecordService.getLocalFilePath(filename, expires);
+    const filePath = await RecordService.getLocalFilePath(filename, expires, sig);
 
     if (!fs.existsSync(filePath)) {
       throw ApiError.notFound('File not found');

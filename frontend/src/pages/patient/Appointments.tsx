@@ -1,20 +1,24 @@
 import { useEffect, useState, useCallback } from 'react';
 import api from '../../api/axios';
-import type { Appointment } from '../../types';
-import { Calendar, Clock, User, XCircle, Search, ChevronLeft, ChevronRight } from 'lucide-react';
-import { format } from 'date-fns';
+import type { Appointment, User as UserType } from '../../types';
+import { useAuthStore } from '../../store/authStore';
+import { formatScheduledDate, getUserDisplayName } from '../../utils/date';
+import { Calendar, Clock, User, XCircle, CheckCircle, Search, ChevronLeft, ChevronRight } from 'lucide-react';
 import toast from 'react-hot-toast';
 
 const statusColorMap: Record<string, string> = {
   scheduled:   'bg-blue-100 text-blue-700',
+  confirmed:   'bg-indigo-100 text-indigo-700',
   completed:   'bg-green-100 text-green-700',
   cancelled:   'bg-red-100 text-red-700',
-  rescheduled: 'bg-yellow-100 text-yellow-700',
+  no_show:     'bg-gray-100 text-gray-700',
 };
 
 const PAGE_SIZE = 8;
 
 const Appointments = () => {
+  const { user } = useAuthStore();
+  const role = user?.role ?? 'patient';
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState('all');
@@ -22,6 +26,7 @@ const Appointments = () => {
   const [cancelId, setCancelId] = useState('');
   const [cancelReason, setCancelReason] = useState('');
   const [cancelling, setCancelling] = useState(false);
+  const [completingId, setCompletingId] = useState('');
   const [page, setPage] = useState(1);
 
   const fetchAppointments = useCallback(async () => {
@@ -29,7 +34,7 @@ const Appointments = () => {
     try {
       const url = filter === 'all' ? '/appointments?limit=100' : `/appointments?status=${filter}&limit=100`;
       const res = await api.get(url);
-      setAppointments(res.data.data);
+      setAppointments((res.data.data as Appointment[]) || []);
       setPage(1);
     } catch {
       toast.error('Failed to load appointments');
@@ -42,7 +47,6 @@ const Appointments = () => {
     void fetchAppointments();
   }, [fetchAppointments]);
 
-  // Escape key closes modal
   useEffect(() => {
     const handleKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && cancelId) closeModal();
@@ -57,13 +61,13 @@ const Appointments = () => {
   };
 
   const handleCancel = async () => {
-    if (!cancelReason.trim()) {
-      toast.error('Please provide a reason');
+    if (cancelReason.trim().length < 5) {
+      toast.error('Please provide a reason (at least 5 characters)');
       return;
     }
     setCancelling(true);
     try {
-      await api.put(`/appointments/${cancelId}/cancel`, { reason: cancelReason });
+      await api.put(`/appointments/${cancelId}/cancel`, { reason: cancelReason.trim() });
       toast.success('Appointment cancelled');
       closeModal();
       void fetchAppointments();
@@ -75,27 +79,48 @@ const Appointments = () => {
     }
   };
 
-  // Client-side search filter
+  const handleComplete = async (id: string) => {
+    setCompletingId(id);
+    try {
+      await api.put(`/appointments/${id}/complete`, { notes: 'Consultation completed' });
+      toast.success('Appointment marked as completed');
+      void fetchAppointments();
+    } catch (err: unknown) {
+      const axiosMsg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
+      toast.error(axiosMsg ?? 'Failed to complete');
+    } finally {
+      setCompletingId('');
+    }
+  };
+
   const filtered = appointments.filter(appt => {
-    const doctor = appt.doctorId as { fullName?: string; doctorProfile?: { specialization?: string } };
+    const doctor = appt.doctorId as UserType;
+    const patient = appt.patientId as UserType;
     const q = search.toLowerCase();
     return (
       !q ||
-      doctor?.fullName?.toLowerCase().includes(q) ||
+      getUserDisplayName(doctor, '').toLowerCase().includes(q) ||
+      getUserDisplayName(patient, '').toLowerCase().includes(q) ||
       doctor?.doctorProfile?.specialization?.toLowerCase().includes(q) ||
       appt.reasonForVisit?.toLowerCase().includes(q)
     );
   });
 
-  // Pagination
   const totalPages = Math.ceil(filtered.length / PAGE_SIZE);
   const paginated = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+
+  const heading =
+    role === 'admin' ? 'All Appointments' :
+    role === 'doctor' ? 'Patient Appointments' :
+    'My Appointments';
 
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-gray-900">My Appointments</h1>
-        <p className="text-gray-500 mt-1">Manage all your appointments</p>
+        <h1 className="text-2xl font-bold text-gray-900">{heading}</h1>
+        <p className="text-gray-500 mt-1">
+          {role === 'admin' ? 'View and manage platform appointments' : 'Manage all your appointments'}
+        </p>
       </div>
 
       {/* Filter tabs + search */}
@@ -120,7 +145,7 @@ const Appointments = () => {
           <input
             value={search}
             onChange={e => { setSearch(e.target.value); setPage(1); }}
-            placeholder="Search doctor, reason..."
+            placeholder={role === 'doctor' ? 'Search patient, reason...' : 'Search doctor, patient, reason...'}
             className="w-full pl-9 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
           />
         </div>
@@ -153,32 +178,45 @@ const Appointments = () => {
         <>
           <div className="space-y-3">
             {paginated.map(appt => {
-              const doctor = appt.doctorId as {
-                fullName?: string;
-                doctorProfile?: { specialization?: string };
-              };
+              const doctor = appt.doctorId as UserType;
+              const patient = appt.patientId as UserType;
+              const primaryLabel =
+                role === 'doctor'
+                  ? getUserDisplayName(patient, 'Patient')
+                  : role === 'admin'
+                  ? `${getUserDisplayName(patient, 'Patient')} → Dr. ${getUserDisplayName(doctor, 'Doctor')}`
+                  : `Dr. ${getUserDisplayName(doctor, 'Doctor')}`;
+              const subLabel =
+                role === 'doctor'
+                  ? patient?.email
+                  : doctor?.doctorProfile?.specialization;
+
               return (
                 <div
                   key={appt._id}
                   className="bg-white rounded-xl shadow-sm border border-gray-100 p-5"
                 >
-                  <div className="flex items-center justify-between gap-4">
+                  <div className="flex items-center justify-between gap-4 flex-wrap">
                     <div className="flex items-center gap-4 min-w-0">
                       <div className="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center flex-shrink-0">
                         <User size={20} className="text-blue-600" />
                       </div>
                       <div className="min-w-0">
-                        <p className="font-semibold text-gray-900 truncate">Dr. {doctor?.fullName}</p>
-                        <p className="text-sm text-blue-600 truncate">{doctor?.doctorProfile?.specialization}</p>
+                        <p className="font-semibold text-gray-900 truncate">{primaryLabel}</p>
+                        {subLabel && <p className="text-sm text-blue-600 truncate">{subLabel}</p>}
                         <p className="text-xs text-gray-500 mt-0.5 truncate">{appt.reasonForVisit}</p>
+                        {appt.status === 'cancelled' && appt.cancellationReason && (
+                          <p className="text-xs text-red-500 mt-0.5 truncate">
+                            Reason: {appt.cancellationReason}
+                          </p>
+                        )}
                       </div>
                     </div>
 
                     <div className="text-right flex-shrink-0">
                       <div className="flex items-center justify-end gap-2 text-sm text-gray-600 mb-1">
                         <Calendar size={14} />
-                        {/* Fixed: T00:00:00 appended */}
-                        {format(new Date(appt.scheduledDate + 'T00:00:00'), 'MMM dd, yyyy')}
+                        {formatScheduledDate(appt.scheduledDate, 'MMM dd, yyyy')}
                       </div>
                       <div className="flex items-center justify-end gap-2 text-sm text-gray-600 mb-2">
                         <Clock size={14} />
@@ -191,8 +229,17 @@ const Appointments = () => {
                       </span>
                     </div>
 
-                    {appt.status === 'scheduled' && (
-                      <div className="flex-shrink-0">
+                    {(appt.status === 'scheduled' || appt.status === 'confirmed') && (
+                      <div className="flex items-center gap-2 flex-shrink-0">
+                        {role === 'doctor' && (
+                          <button
+                            onClick={() => handleComplete(appt._id)}
+                            disabled={completingId === appt._id}
+                            className="flex items-center gap-1.5 px-3 py-1.5 text-sm bg-green-600 text-white rounded-lg hover:bg-green-700 disabled:opacity-50 transition"
+                          >
+                            <CheckCircle size={14} /> {completingId === appt._id ? '...' : 'Complete'}
+                          </button>
+                        )}
                         <button
                           onClick={() => setCancelId(appt._id)}
                           className="flex items-center gap-1.5 px-3 py-1.5 text-sm text-red-600 border border-red-200 rounded-lg hover:bg-red-50 transition"
@@ -247,7 +294,7 @@ const Appointments = () => {
         </>
       )}
 
-      {/* Cancel Modal — backdrop click + Escape key closes */}
+      {/* Cancel Modal */}
       {cancelId && (
         <div
           className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4"
@@ -255,7 +302,7 @@ const Appointments = () => {
         >
           <div className="bg-white rounded-xl p-6 w-full max-w-md shadow-2xl">
             <h3 className="font-semibold text-gray-900 mb-1">Cancel Appointment</h3>
-            <p className="text-sm text-gray-500 mb-4">Please tell us why you&apos;re cancelling.</p>
+            <p className="text-sm text-gray-500 mb-4">Please tell us why you&apos;re cancelling (min 5 characters).</p>
             <textarea
               value={cancelReason}
               onChange={e => setCancelReason(e.target.value)}

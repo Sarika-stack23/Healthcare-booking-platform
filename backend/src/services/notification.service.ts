@@ -216,11 +216,19 @@ export const retryNotification = async (
   }
 
   notification.status = 'retrying';
-  notification.retryCount = 0;
+  notification.retryCount = 1;
+  notification.lastAttemptAt = new Date();
   notification.failureReason = undefined;
+
+  try {
+    await dispatch(notification.type, notification.recipient, notification.subject, notification.body);
+    notification.status = 'sent';
+    notification.sentAt = new Date();
+  } catch (err) {
+    notification.status = 'failed';
+    notification.failureReason = (err as Error).message;
+  }
+
   await notification.save();
-
-  await processNotificationQueue();
-
-  return Notification.findById(notificationId) as Promise<INotificationDocument>;
+  return notification;
 };

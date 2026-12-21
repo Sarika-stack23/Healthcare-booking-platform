@@ -1,3 +1,4 @@
+import { Types } from 'mongoose';
 import User, { IUserDocument } from '../models/User';
 import Appointment from '../models/Appointment';
 import AuditLog, { IAuditLogDocument } from '../models/AuditLog';
@@ -44,8 +45,15 @@ export const adminListUsers = async (
 
   const totalPages = Math.ceil(total / limit);
 
+  const sanitizedUsers = users.map((u) => {
+    const rest = { ...(u as unknown as Record<string, unknown>) };
+    delete rest['__v'];
+    rest['fullName'] = `${u.firstName} ${u.lastName}`.trim();
+    return rest;
+  });
+
   return {
-    data: users as unknown as IUserDocument[],
+    data: sanitizedUsers as unknown as IUserDocument[],
     pagination: { total, page, limit, totalPages, hasNext: page < totalPages, hasPrev: page > 1 },
   };
 };
@@ -54,8 +62,12 @@ export const adminListUsers = async (
 
 export const adminToggleUser = async (
   userId: string,
-  isActive: boolean
+  isActive: boolean,
+  requesterId?: string
 ): Promise<IUserDocument> => {
+  if (requesterId && requesterId === userId && !isActive) {
+    throw ApiError.badRequest('You cannot deactivate your own admin account');
+  }
   const user = await User.findByIdAndUpdate(
     userId,
     { isActive },
@@ -88,7 +100,12 @@ export const adminAppointmentAnalytics = async (
       (dateFilter.scheduledDate as Record<string, Date>).$lte = end;
     }
   }
-  if (query.doctorId) dateFilter.doctorId = query.doctorId;
+  if (query.doctorId) {
+    if (!Types.ObjectId.isValid(query.doctorId)) {
+      throw ApiError.badRequest('Invalid doctorId format');
+    }
+    dateFilter.doctorId = new Types.ObjectId(query.doctorId);
+  }
 
   // Status breakdown
   const statusBreakdown = await Appointment.aggregate([

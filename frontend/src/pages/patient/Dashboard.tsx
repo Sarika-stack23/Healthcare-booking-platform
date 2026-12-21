@@ -4,7 +4,8 @@ import { useAuthStore } from '../../store/authStore';
 import api from '../../api/axios';
 import type { Appointment, User } from '../../types/index';
 import { Calendar, Clock, User as UserIcon, FileText, Plus, CheckCircle, XCircle } from 'lucide-react';
-import { format } from 'date-fns';
+import { formatScheduledDate, getUserDisplayName } from '../../utils/date';
+import toast from 'react-hot-toast';
 
 const statConfig = [
   { key: 'total',     label: 'Total',     icon: Calendar,     bg: 'bg-blue-100',   text: 'text-blue-600'   },
@@ -39,7 +40,7 @@ const Dashboard = () => {
           cancelled: appts.filter((a) => a.status === 'cancelled').length,
         });
       } catch {
-        // silent fail — user sees empty state
+        toast.error('Failed to load appointments');
       } finally {
         setLoading(false);
       }
@@ -122,7 +123,7 @@ const Dashboard = () => {
                       </div>
                       <div>
                         <p className="font-medium text-gray-900 text-sm">
-                          Dr. {doctor?.fullName || 'Doctor'}
+                          Dr. {getUserDisplayName(doctor, 'Doctor')}
                         </p>
                         <p className="text-xs text-gray-500">
                           {doctor?.doctorProfile?.specialization}
@@ -131,9 +132,8 @@ const Dashboard = () => {
                     </div>
                     <div className="text-center">
                       <p className="text-sm font-medium text-gray-700">{appt.scheduledTime}</p>
-                      {/* Fixed: T00:00:00 prevents UTC date shift */}
                       <p className="text-xs text-gray-400">
-                        {format(new Date(appt.scheduledDate + 'T00:00:00'), 'MMM dd, yyyy')}
+                        {formatScheduledDate(appt.scheduledDate, 'MMM dd, yyyy')}
                       </p>
                     </div>
                     <span

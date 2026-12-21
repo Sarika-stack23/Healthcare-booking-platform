@@ -11,12 +11,17 @@ import { IDayOfWeek, ITimeSlot } from '../types';
 
 // ─── Helper: Day name from Date ───────────────────────────────────────────────
 
+const parseUtcDate = (dateStr: string): Date => {
+  const [y, m, d] = dateStr.split('T')[0].split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, d, 0, 0, 0, 0));
+};
+
 const getDayName = (date: Date): IDayOfWeek => {
   const days: IDayOfWeek[] = [
     'sunday', 'monday', 'tuesday', 'wednesday',
     'thursday', 'friday', 'saturday',
   ];
-  return days[date.getDay()];
+  return days[date.getUTCDay()];
 };
 
 // ─── Helper: Generate time slots ─────────────────────────────────────────────
@@ -141,13 +146,12 @@ export const setDateOverride = async (
 
   const availability = await getOrCreateAvailability(doctorId);
 
-  const overrideDate = new Date(input.date);
-  overrideDate.setHours(0, 0, 0, 0);
+  const overrideDate = parseUtcDate(input.date);
 
   // Remove existing override for that date if any
   availability.dateOverrides = availability.dateOverrides.filter((o) => {
     const d = new Date(o.date);
-    d.setHours(0, 0, 0, 0);
+    d.setUTCHours(0, 0, 0, 0);
     return d.getTime() !== overrideDate.getTime();
   });
 
@@ -214,13 +218,12 @@ export const getAvailableSlots = async (
 
   const availability = await getOrCreateAvailability(doctorId);
 
-  const date = new Date(dateStr);
-  date.setHours(0, 0, 0, 0);
+  const date = parseUtcDate(dateStr);
 
   // Check for a date override first
   const override = availability.dateOverrides.find((o) => {
     const d = new Date(o.date);
-    d.setHours(0, 0, 0, 0);
+    d.setUTCHours(0, 0, 0, 0);
     return d.getTime() === date.getTime();
   });
 

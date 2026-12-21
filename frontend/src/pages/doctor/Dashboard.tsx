@@ -3,7 +3,7 @@ import { useAuthStore } from '../../store/authStore';
 import api from '../../api/axios';
 import type { Appointment } from '../../types';
 import { Calendar, CheckCircle, Clock, XCircle, User } from 'lucide-react';
-import { format } from 'date-fns';
+import { formatScheduledDate, getUserDisplayName } from '../../utils/date';
 import toast from 'react-hot-toast';
 
 const statusColor: Record<string, string> = {
@@ -124,7 +124,7 @@ const DoctorDashboard = () => {
                       <User size={18} className="text-green-600" />
                     </div>
                     <div>
-                      <p className="font-medium text-gray-900 text-sm">{patient?.fullName}</p>
+                      <p className="font-medium text-gray-900 text-sm">{getUserDisplayName(patient, 'Patient')}</p>
                       <p className="text-xs text-gray-500">{appt.reasonForVisit}</p>
                     </div>
                   </div>
@@ -132,7 +132,7 @@ const DoctorDashboard = () => {
                   <div className="text-center">
                     <p className="text-sm font-medium">{appt.scheduledTime}</p>
                     <p className="text-xs text-gray-400">
-                      {format(new Date(appt.scheduledDate + 'T00:00:00'), 'MMM dd')}
+                      {formatScheduledDate(appt.scheduledDate, 'MMM dd')}
                     </p>
                   </div>
 

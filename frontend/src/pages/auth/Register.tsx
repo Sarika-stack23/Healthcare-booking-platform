@@ -22,6 +22,12 @@ const schema = z.object({
 }).refine(d => d.password === d.confirmPassword, {
   message: "Passwords don't match",
   path: ['confirmPassword'],
+}).refine(d => d.role !== 'doctor' || (!!d.specialization?.trim()), {
+  message: 'Specialization is required for doctors',
+  path: ['specialization'],
+}).refine(d => d.role !== 'doctor' || (d.consultationFee !== undefined && d.consultationFee !== '' && Number(d.consultationFee) >= 0), {
+  message: 'Valid consultation fee is required for doctors',
+  path: ['consultationFee'],
 });
 
 type FormData = z.infer<typeof schema>;
@@ -185,6 +191,7 @@ const Register = () => {
                     className="w-full pl-9 pr-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm bg-white"
                   />
                 </div>
+                {errors.specialization && <p className="text-red-500 text-xs mt-1">{errors.specialization.message}</p>}
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Consultation Fee (₹)</label>
@@ -198,6 +205,7 @@ const Register = () => {
                     className="w-full pl-9 pr-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm bg-white"
                   />
                 </div>
+                {errors.consultationFee && <p className="text-red-500 text-xs mt-1">{errors.consultationFee.message}</p>}
               </div>
             </div>
           )}

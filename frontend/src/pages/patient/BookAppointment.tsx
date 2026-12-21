@@ -22,15 +22,6 @@ const getDoctorName = (d: User): string => {
   return 'Doctor';
 };
 
-const generateFallbackSlots = (): string[] => {
-  const slots: string[] = [];
-  for (let h = 9; h < 17; h++) {
-    slots.push(`${String(h).padStart(2, '0')}:00`);
-    slots.push(`${String(h).padStart(2, '0')}:30`);
-  }
-  return slots;
-};
-
 const BookAppointment = () => {
   const { doctorId } = useParams();
   const navigate = useNavigate();
@@ -41,7 +32,7 @@ const BookAppointment = () => {
   const [reason, setReason] = useState('');
   const [loading, setLoading] = useState(false);
   const [slotsLoading, setSlotsLoading] = useState(false);
-  const [usingFallback, setUsingFallback] = useState(false);
+  const [slotsError, setSlotsError] = useState('');
 
   const dates = Array.from({ length: 21 }, (_, i) => {
     const d = addDays(new Date(), i + 1);
@@ -66,20 +57,16 @@ const BookAppointment = () => {
     if (!selectedDate) return;
     const fetchSlots = async () => {
       setSlotsLoading(true);
-      setUsingFallback(false);
+      setSlotsError('');
       setSelectedSlot('');
       try {
         const res = await api.get(`/doctors/${doctorId}/available-slots?date=${selectedDate}`);
         const apiSlots: string[] = res.data.data?.slots ?? [];
-        if (apiSlots.length > 0) {
-          setSlots(apiSlots);
-        } else {
-          setSlots(generateFallbackSlots());
-          setUsingFallback(true);
-        }
-      } catch {
-        setSlots(generateFallbackSlots());
-        setUsingFallback(true);
+        setSlots(apiSlots);
+      } catch (err: unknown) {
+        setSlots([]);
+        const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
+        setSlotsError(msg || 'Failed to load available slots');
       } finally {
         setSlotsLoading(false);
       }
@@ -98,8 +85,7 @@ const BookAppointment = () => {
         doctorId,
         scheduledDate: selectedDate,
         scheduledTime: selectedSlot,
-        reasonForVisit: reason,
-        type: 'consultation',
+        reasonForVisit: reason.trim(),
       });
       toast.success('Appointment booked successfully!');
       navigate('/appointments');
@@ -165,13 +151,10 @@ const BookAppointment = () => {
               <Clock size={18} className="text-blue-600" /> Select Time
             </label>
 
-            {usingFallback && (
-              <div className="flex items-start gap-2 bg-yellow-50 border border-yellow-200 rounded-lg px-3 py-2.5 mb-3">
-                <AlertCircle size={15} className="text-yellow-600 flex-shrink-0 mt-0.5" />
-                <p className="text-xs text-yellow-700">
-                  Doctor hasn&apos;t set their schedule yet. Showing standard slots —
-                  availability will be confirmed after booking.
-                </p>
+            {slotsError && (
+              <div className="flex items-start gap-2 bg-red-50 border border-red-200 rounded-lg px-3 py-2.5 mb-3">
+                <AlertCircle size={15} className="text-red-600 flex-shrink-0 mt-0.5" />
+                <p className="text-xs text-red-700">{slotsError}</p>
               </div>
             )}
 
@@ -180,6 +163,13 @@ const BookAppointment = () => {
                 {Array.from({ length: 12 }).map((_, i) => (
                   <div key={i} className="h-9 bg-gray-100 rounded-lg animate-pulse" />
                 ))}
+              </div>
+            ) : slots.length === 0 ? (
+              <div className="flex items-start gap-2 bg-gray-50 border border-gray-200 rounded-lg px-4 py-3">
+                <AlertCircle size={15} className="text-gray-500 flex-shrink-0 mt-0.5" />
+                <p className="text-sm text-gray-600">
+                  No available slots for this date. Please choose another date.
+                </p>
               </div>
             ) : (
               <div className="grid grid-cols-6 gap-2">
