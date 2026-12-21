@@ -122,9 +122,8 @@ const Login = () => {
         <div className="mt-6 p-4 bg-gray-50 rounded-lg">
           <p className="text-xs font-medium text-gray-600 mb-2">Demo Credentials:</p>
           <div className="space-y-1 text-xs text-gray-500">
-            <p>Patient: john@example.com / Password123</p>
-            <p>Doctor: drsmith@example.com / Password123</p>
-            <p>Admin: admin@example.com / Password123</p>
+            <p>Patient: demo.live@test.com / Password123!</p>
+            <p className="text-gray-400">Or create a new Patient / Doctor account via Sign up.</p>
           </div>
         </div>
       </div>

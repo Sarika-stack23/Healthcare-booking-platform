@@ -25,7 +25,7 @@ A full-stack healthcare booking platform built end-to-end in TypeScript with con
 | **Backend API** | [healthcare-booking-platform-tl1j.vercel.app/api](https://healthcare-booking-platform-tl1j.vercel.app/api) | `HTTP 200` |
 | **Health Check** | [healthcare-booking-platform-tl1j.vercel.app/health](https://healthcare-booking-platform-tl1j.vercel.app/health) | `HTTP 200` |
 | **Swagger Docs** | [healthcare-booking-platform-tl1j.vercel.app/api/docs](https://healthcare-booking-platform-tl1j.vercel.app/api/docs) | Available (`301` → `/api/docs/`) |
-| **Frontend (Vercel)** | `https://healthcare-booking-platform-ten.vercel.app` | Currently returning `HTTP 451` (needs Vercel check/redeploy) |
+| **Frontend (Vercel)** | [healthcare-booking-platform-rust.vercel.app](https://healthcare-booking-platform-rust.vercel.app) | `HTTP 200` |
 | **GitHub Repo** | [Sarika-stack23/Healthcare-booking-platform](https://github.com/Sarika-stack23/Healthcare-booking-platform) | `HTTP 200` |
 
 </div>
@@ -295,7 +295,6 @@ npm --prefix frontend run lint
 - Local file uploads are ephemeral on Vercel serverless — use S3/R2/Cloudinary for durable production storage.
 - Notification dispatch and password-reset emails are simulated (no SendGrid/Twilio provider configured yet).
 - `backend` defines a `lint` script but does not yet have `eslint` installed in `devDependencies`.
-- The Vercel frontend URL (`healthcare-booking-platform-ten.vercel.app`) currently returns `HTTP 451` and needs review/redeployment in Vercel.
 - See [PROJECT_AUDIT_REPORT.md](./PROJECT_AUDIT_REPORT.md) for the full audit history and `npm audit` findings.
 
 ---
