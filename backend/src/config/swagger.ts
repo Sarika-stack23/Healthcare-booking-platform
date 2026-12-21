@@ -14,7 +14,7 @@ const options: swaggerJsdoc.Options = {
       },
     },
     servers: [
-      { url: 'https://healthcare-booking-platform-tl1j.vercel.app/api', description: 'Production' },
+      { url: 'https://healthcare-booking-platform-back.vercel.app/api', description: 'Production' },
       { url: 'http://localhost:5001/api', description: 'Local development' },
     ],
     components: {

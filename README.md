@@ -14,7 +14,7 @@
 [![Tests](https://img.shields.io/badge/Tests-52%20Passing-brightgreen?style=flat-square&logo=jest)](./backend/src/__tests__)
 [![API Endpoints](https://img.shields.io/badge/API_Endpoints-36-blue?style=flat-square)](./backend/src/routes)
 [![Build](https://img.shields.io/badge/Build-Passing-brightgreen?style=flat-square&logo=vite)](./frontend)
-[![Deployed](https://img.shields.io/badge/Backend-Vercel-black?style=flat-square&logo=vercel)](https://healthcare-booking-platform-tl1j.vercel.app/health)
+[![Deployed](https://img.shields.io/badge/Backend-Vercel-black?style=flat-square&logo=vercel)](https://healthcare-booking-platform-back.vercel.app/health)
 
 A full-stack healthcare booking platform built end-to-end in TypeScript with conflict-free appointment scheduling, role-based access control (Patient / Doctor / Admin), HMAC-signed medical record downloads, and TTL-indexed audit logs.
 
@@ -22,10 +22,10 @@ A full-stack healthcare booking platform built end-to-end in TypeScript with con
 
 | Service | URL | Status |
 |---|---|---|
-| **Backend API** | [healthcare-booking-platform-tl1j.vercel.app/api](https://healthcare-booking-platform-tl1j.vercel.app/api) | `HTTP 200` |
-| **Health Check** | [healthcare-booking-platform-tl1j.vercel.app/health](https://healthcare-booking-platform-tl1j.vercel.app/health) | `HTTP 200` |
-| **Swagger Docs** | [healthcare-booking-platform-tl1j.vercel.app/api/docs](https://healthcare-booking-platform-tl1j.vercel.app/api/docs) | Available (`301` → `/api/docs/`) |
-| **Frontend (Vercel)** | [healthcare-booking-platform-rust.vercel.app](https://healthcare-booking-platform-rust.vercel.app) | `HTTP 200` |
+| **Backend API** | [healthcare-booking-platform-back.vercel.app/api](https://healthcare-booking-platform-back.vercel.app/api) | `HTTP 200` |
+| **Health Check** | [healthcare-booking-platform-back.vercel.app/health](https://healthcare-booking-platform-back.vercel.app/health) | `HTTP 200` |
+| **Swagger Docs** | [healthcare-booking-platform-back.vercel.app/api/docs](https://healthcare-booking-platform-back.vercel.app/api/docs) | Available (`301` → `/api/docs/`) |
+| **Frontend (Vercel)** | [healthcare-booking-platform-fron.vercel.app](https://healthcare-booking-platform-fron.vercel.app) | `HTTP 200` |
 | **GitHub Repo** | [Sarika-stack23/Healthcare-booking-platform](https://github.com/Sarika-stack23/Healthcare-booking-platform) | `HTTP 200` |
 
 </div>

@@ -58,9 +58,9 @@ This frontend connects to the MedAILockr backend API:
 
 | Resource | URL |
 |---|---|
-| 🌐 Live API | `https://healthcare-booking-platform-tl1j.vercel.app/api` |
-| ❤️ Health Check | `https://healthcare-booking-platform-tl1j.vercel.app/health` |
-| 📖 API Docs (Swagger) | `https://healthcare-booking-platform-tl1j.vercel.app/api/docs` |
+| 🌐 Live API | `https://healthcare-booking-platform-back.vercel.app/api` |
+| ❤️ Health Check | `https://healthcare-booking-platform-back.vercel.app/health` |
+| 📖 API Docs (Swagger) | `https://healthcare-booking-platform-back.vercel.app/api/docs` |
 
 > See the [backend README](../backend/README.md) for full API documentation.
 
@@ -122,7 +122,7 @@ VITE_API_BASE_URL=http://localhost:5001/api
 Or to use the live production backend:
 
 ```env
-VITE_API_BASE_URL=https://healthcare-booking-platform-tl1j.vercel.app/api
+VITE_API_BASE_URL=https://healthcare-booking-platform-back.vercel.app/api
 ```
 
 ### 4. Start Development Server
@@ -218,7 +218,7 @@ reactDom.configs.recommended,
 ## 🔗 Related
 
 - [Backend README](../backend/README.md) — API setup, endpoints, deployment
-- [Live API Docs](https://healthcare-booking-platform-tl1j.vercel.app/api/docs) — Swagger UI
+- [Live API Docs](https://healthcare-booking-platform-back.vercel.app/api/docs) — Swagger UI
 
 ---
 

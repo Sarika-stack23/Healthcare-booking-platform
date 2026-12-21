@@ -8,7 +8,7 @@
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.x-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org)
 [![Express](https://img.shields.io/badge/Express.js-4.x-000000?style=flat-square&logo=express&logoColor=white)](https://expressjs.com)
 [![MongoDB](https://img.shields.io/badge/MongoDB-8.x-47A248?style=flat-square&logo=mongodb&logoColor=white)](https://www.mongodb.com)
-[![Vercel](https://img.shields.io/badge/Deployed%20on-Vercel-black?style=flat-square&logo=vercel)](https://healthcare-booking-platform-tl1j.vercel.app)
+[![Vercel](https://img.shields.io/badge/Deployed%20on-Vercel-black?style=flat-square&logo=vercel)](https://healthcare-booking-platform-back.vercel.app)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow?style=flat-square)](LICENSE)
 
 **A production-ready, doctor-first healthcare booking API platform built with Node.js, TypeScript, and MongoDB — fully deployed on Vercel.**
@@ -53,10 +53,10 @@ The goal was to build a production-grade REST API with proper RBAC (Role-Based A
 
 | Resource | URL |
 |---|---|
-| 🌐 Live API Base | `https://healthcare-booking-platform-tl1j.vercel.app/api` |
-| ❤️ Health Check | `https://healthcare-booking-platform-tl1j.vercel.app/health` |
-| 📖 Swagger UI Docs | `https://healthcare-booking-platform-tl1j.vercel.app/api/docs` |
-| 🟢 Readiness Check | `https://healthcare-booking-platform-tl1j.vercel.app/ready` |
+| 🌐 Live API Base | `https://healthcare-booking-platform-back.vercel.app/api` |
+| ❤️ Health Check | `https://healthcare-booking-platform-back.vercel.app/health` |
+| 📖 Swagger UI Docs | `https://healthcare-booking-platform-back.vercel.app/api/docs` |
+| 🟢 Readiness Check | `https://healthcare-booking-platform-back.vercel.app/ready` |
 
 > The API is live and connected to a MongoDB Atlas instance. Test all endpoints via Swagger UI or Postman using the base URL above.
 
@@ -185,7 +185,7 @@ Request
 
 ### Base URL
 ```
-https://healthcare-booking-platform-tl1j.vercel.app/api
+https://healthcare-booking-platform-back.vercel.app/api
 ```
 
 ### Authentication
@@ -423,7 +423,7 @@ A complete Postman collection (`Medailockr.postman_collection.json`) is included
 1. Import the collection into Postman
 2. Set the `baseUrl` variable to:
    - **Local:** `http://localhost:5001/api`
-   - **Production:** `https://healthcare-booking-platform-tl1j.vercel.app/api`
+   - **Production:** `https://healthcare-booking-platform-back.vercel.app/api`
 3. Run `Register Patient` → tokens auto-save to collection variables
 4. All subsequent requests use `{{accessToken}}` automatically
 
