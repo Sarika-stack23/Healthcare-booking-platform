@@ -127,7 +127,8 @@ The goal was to build a production-grade REST API with proper RBAC (Role-Based A
 ### 🗂 Medical Records
 - Secure file upload (PDF, images, Word docs — max 10MB)
 - Soft delete with hard-delete option for admins
-- Temporary signed download URLs
+- Temporary **HMAC-SHA256 signed** download URLs (verified with `crypto.timingSafeEqual`)
+- Relationship-based access control for doctors (only assigned patients or own uploads)
 - Record types: lab reports, prescriptions, imaging, discharge summaries
 
 ### 🔔 Notifications
@@ -390,12 +391,15 @@ Auto-expire after 90 days via TTL index.
 npm test
 ```
 
-Test coverage includes:
+- **52 unit tests** across 2 Jest suites (`auth.test.ts` and `services.test.ts`)
 - ApiError class with all static methods
-- JWT token generation and verification
+- JWT token generation, verification, and fresh DB role checks in `auth.middleware`
 - bcrypt password hashing and comparison
-- Zod schema validation (register, login, appointment, notification, record)
-- User model mock integration
+- Zod schema validation (register, login, profile, appointment, notification, record)
+- Record service IDOR blocking, HMAC-signed URL verification, and expiry checks
+- Admin analytics `ObjectId` casting, self-deactivation guard, and `.lean()` sanitization
+- Doctor UTC slot calculation (overrides, breaks, booked slots)
+- Appointment self-booking guard and completion notes persistence
 
 ---
 

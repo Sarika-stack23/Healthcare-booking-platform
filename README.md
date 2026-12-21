@@ -1,6 +1,6 @@
 <div align="center">
 
-# 🏥 MedAILockr
+# MedAILockr
 
 ### Full-Stack Healthcare Appointment Booking Platform
 
@@ -11,462 +11,295 @@
 [![Express](https://img.shields.io/badge/Express-4.x-000000?style=for-the-badge&logo=express&logoColor=white)](https://expressjs.com/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow?style=for-the-badge)](./LICENSE)
 
-[![Tests](https://img.shields.io/badge/Tests-32%20Passing-brightgreen?style=flat-square&logo=jest)](./backend/src/__tests__)
+[![Tests](https://img.shields.io/badge/Tests-52%20Passing-brightgreen?style=flat-square&logo=jest)](./backend/src/__tests__)
 [![API Endpoints](https://img.shields.io/badge/API_Endpoints-36-blue?style=flat-square)](./backend/src/routes)
 [![Build](https://img.shields.io/badge/Build-Passing-brightgreen?style=flat-square&logo=vite)](./frontend)
-[![Deployed](https://img.shields.io/badge/Deployed-Vercel-black?style=flat-square&logo=vercel)](https://healthcare-booking-platform-ten.vercel.app)
+[![Deployed](https://img.shields.io/badge/Backend-Vercel-black?style=flat-square&logo=vercel)](https://healthcare-booking-platform-tl1j.vercel.app/health)
 
-**A production-grade healthcare platform** with conflict-free appointment booking, role-based access control, medical record management, and real-time slot availability — built with TypeScript strict mode end-to-end.
+A full-stack healthcare booking platform built end-to-end in TypeScript with conflict-free appointment scheduling, role-based access control (Patient / Doctor / Admin), HMAC-signed medical record downloads, and TTL-indexed audit logs.
 
-### 🌐 Live Demo
+### Live Links (Verified)
 
-| | URL |
-|---|---|
-| 🖥️ **Frontend** | [healthcare-booking-platform-ten.vercel.app](https://healthcare-booking-platform-ten.vercel.app) |
-| ⚙️ **Backend API** | [healthcare-booking-platform-tl1j.vercel.app/api](https://healthcare-booking-platform-tl1j.vercel.app/api) |
-| 💚 **Health Check** | [healthcare-booking-platform-tl1j.vercel.app/health](https://healthcare-booking-platform-tl1j.vercel.app/health) |
-
-**Demo Credentials:**
-| Role | Email | Password |
+| Service | URL | Status |
 |---|---|---|
-| Patient | `demo.live@test.com` | `Password123!` |
-
-[📖 API Docs](https://healthcare-booking-platform-tl1j.vercel.app/api/docs) · [🐛 Report Bug](https://github.com/Sarika-stack23/Healthcare-booking-platform/issues) · [✨ Request Feature](https://github.com/Sarika-stack23/Healthcare-booking-platform/issues)
+| **Backend API** | [healthcare-booking-platform-tl1j.vercel.app/api](https://healthcare-booking-platform-tl1j.vercel.app/api) | `HTTP 200` |
+| **Health Check** | [healthcare-booking-platform-tl1j.vercel.app/health](https://healthcare-booking-platform-tl1j.vercel.app/health) | `HTTP 200` |
+| **Swagger Docs** | [healthcare-booking-platform-tl1j.vercel.app/api/docs](https://healthcare-booking-platform-tl1j.vercel.app/api/docs) | Available (`301` → `/api/docs/`) |
+| **Frontend (Vercel)** | `https://healthcare-booking-platform-ten.vercel.app` | Currently returning `HTTP 451` (needs Vercel check/redeploy) |
+| **GitHub Repo** | [Sarika-stack23/Healthcare-booking-platform](https://github.com/Sarika-stack23/Healthcare-booking-platform) | `HTTP 200` |
 
 </div>
 
 ---
 
-## 📸 Screenshots
+## Key Features
 
-> *Screenshots showcase the modern, responsive UI built with Tailwind CSS and Lucide icons.*
+### Patients
+- Browse and search doctors by name or specialization.
+- View real open time slots (cross-checked against weekly schedule, date overrides, breaks, and existing bookings).
+- Book, reschedule, and cancel appointments with reason tracking.
+- Upload, list, download (via expiring HMAC-signed URLs), and soft-delete medical records.
+- Manage profile details (including optional phone and health profile fields).
 
-<div align="center">
-  <img src="https://via.placeholder.com/800x400.png?text=Dashboard+Screenshot" width="49%" alt="Patient Dashboard" />
-  <img src="https://via.placeholder.com/800x400.png?text=Appointment+Booking" width="49%" alt="Appointment Booking" />
-  <br/>
-  <img src="https://via.placeholder.com/800x400.png?text=Doctor+Schedule" width="49%" alt="Doctor Schedule Management" />
-  <img src="https://via.placeholder.com/800x400.png?text=Admin+Panel" width="49%" alt="Admin Control Panel" />
-</div>
+### Doctors
+- Configure weekly working hours, slot durations, date overrides, and breaks.
+- View assigned patient appointments and mark consultations completed with notes.
+- Access medical records only for patients they have an appointment with (or records they uploaded).
 
-*(Note: Replace the placeholder URLs above with actual screenshots of your application)*
-
----
-
-## ✨ Key Features
-
-### 👤 For Patients
-- **Smart Booking System**: Real-time slot availability, preventing double-bookings.
-- **Medical Records Management**: Securely upload and access your medical history.
-- **Appointment Tracking**: View scheduled, completed, and cancelled appointments.
-- **Doctor Discovery**: Browse doctors by specialization, experience, and consultation fees.
-
-### 🩺 For Doctors
-- **Advanced Schedule Management**: Set weekly availability, break times, and date-specific overrides.
-- **Appointment Dashboard**: View daily patient schedules and mark consultations as completed.
-- **Profile Customization**: Manage professional details, fees, and specializations.
-
-### 👑 For Administrators
-- **User Management**: Activate/deactivate accounts, assign roles, and monitor activity.
-- **Platform Analytics**: View system-wide statistics (total users, appointments, revenue).
-- **Audit Trails**: Full transparency with TTL-indexed audit logs for security compliance.
+### Administrators
+- View and filter all registered users across roles (`GET /api/admin/users`).
+- Activate or deactivate accounts (self-deactivation blocked).
+- Inspect appointment/revenue analytics and TTL-indexed audit logs.
 
 ---
 
-## 🚀 What Makes MedAILockr Different?
+## Engineering Highlights
 
-Most healthcare booking apps on the market have critical flaws that lead to **double-bookings**, **no real-time validation**, and **poor conflict handling**. MedAILockr was built from the ground up to solve these problems:
-
-| Problem (Other Apps) | MedAILockr's Solution |
+| Problem | Solution in MedAILockr |
 |---|---|
-| ❌ **Double-booking** — Two patients can book the same slot simultaneously | ✅ **Partial Unique Mongoose Index** on `(doctorId, date, time)` enforces uniqueness at the database level for active appointments. Even if two requests arrive at the exact same millisecond, MongoDB physically rejects the second one. |
-| ❌ **No slot verification** — Bookings are accepted without checking doctor availability | ✅ **Real-time slot engine** — Frontend fetches available slots from the API for each date. The backend cross-references existing appointments and the doctor's schedule before confirming. |
-| ❌ **Silent failures** — Users click "Book" and nothing happens, no feedback | ✅ **Toast notifications + error propagation** — Every API error is caught, parsed, and shown to the user as a clear toast message with the exact reason for failure. |
-| ❌ **No audit trail** — No record of who did what and when | ✅ **TTL-indexed audit logs** — Every appointment action (create, cancel, reschedule) is logged with timestamps, IP addresses, and user IDs. Old logs auto-expire via MongoDB TTL indexes. |
-| ❌ **Weak authentication** — Plain passwords, no token refresh | ✅ **Dual-token JWT system** — Short-lived access tokens (15min) + long-lived refresh tokens (7 days). Passwords hashed with bcrypt (12 rounds). Automatic silent token refresh via Axios interceptors. |
-| ❌ **No role separation** — Patients and doctors see the same interface | ✅ **Role-based access control (RBAC)** — Three distinct roles (Patient, Doctor, Admin) with separate dashboards, middleware-enforced route protection, and different API permissions. |
+| **Double-booking race conditions** | Partial unique MongoDB index (`unique_conflict_detection_idx`) on `(doctorId, scheduledDate, scheduledTime)` for active statuses (`scheduled`, `confirmed`). Duplicate requests fail with `E11000` → `409 Conflict`, and cancelled slots free up automatically. |
+| **Forged/public medical record links** | Download URLs are signed with **HMAC-SHA256** + expiry timestamp, verified via `crypto.timingSafeEqual`, with path-traversal protection. |
+| **Cross-patient data leaks (IDOR)** | Doctors can only list, view, or download records for patients they have an appointment with or records they uploaded. |
+| **Stale role privileges in JWT** | Auth middleware checks `isActive` and reads the fresh `user.role` from MongoDB on every request. |
+| **Parallel 401 refresh races** | Dual-token auth (15m access / 7d rotating refresh) paired with a single-flight Axios refresh lock so concurrent 401s wait for one refresh call. |
+| **Timezone date shifting** | Backend normalizes calendar dates in UTC (`parseUtcDate` / `getUTCDay`), and frontend uses a shared safe parser ([date.ts](./frontend/src/utils/date.ts)). |
+| **Accountability & compliance** | Sensitive operations are logged to an immutable, 1-year TTL-indexed `AuditLog` collection. |
 
 ---
 
-## 📊 Real Metrics (Verified)
-
-| Metric | Value |
-|---|---|
-| **API Endpoints** | 36 RESTful endpoints across 7 domains |
-| **Test Coverage** | 32 unit tests — all passing |
-| **Response Time** | Health: <1ms · Login: ~277ms · Register: ~282ms |
-| **Codebase** | ~9,100 lines (6,300 backend + 2,800 frontend) |
-| **Frontend Pages** | 14 page components + 4 shared components |
-| **Data Models** | 6 Mongoose schemas with 20+ compound indexes |
-| **Build Time** | Frontend: ~630ms · Backend: compiles cleanly |
-| **Conflict Detection** | Partial Unique index + application-level double-check absolutely prevents overlapping bookings |
-| **Deployment** | Vercel Serverless (Frontend + Backend) |
-| **Database** | MongoDB Atlas M0 (Free Tier, 512MB) |
-
----
-
-## 🏗 System Architecture
+## System Architecture
 
 ```mermaid
 graph TB
-    subgraph Client["Frontend — React 19 + Vite"]
-        UI[React SPA]
-        ZS[Zustand Store]
-        AX[Axios Interceptors]
+    subgraph Client["Frontend — React 19 + Vite 8 + TypeScript"]
+        UI[Pages & Role Dashboards]
+        ZS[Zustand Auth Store]
+        AX[Axios + Single-Flight Refresh Lock]
         UI --> ZS
         UI --> AX
     end
 
-    subgraph Server["Backend — Node.js + Express"]
-        MW["Middleware Stack<br/>CORS · Rate Limit · Auth · Validation"]
-        RT[Route Layer — 36 Endpoints]
-        SV[Service Layer — Business Logic]
-        DB[(MongoDB — 6 Models)]
+    subgraph Server["Backend — Node.js + Express 4 + TypeScript"]
+        MW["Middleware<br/>Helmet · CORS · Rate Limit · JWT Auth (DB role) · RBAC · Zod"]
+        RT["Routes & Controllers<br/>7 Domains · 36 API Endpoints"]
+        SV["Services<br/>Slot Engine · Booking · HMAC Signing · Audit Log · Analytics"]
+        DB[(MongoDB + Mongoose 8<br/>6 Models)]
         MW --> RT --> SV --> DB
     end
 
-    subgraph Security["Security Layer"]
-        JWT[JWT Dual-Token Auth]
-        RBAC[Role-Based Access]
-        RL[Rate Limiting]
-        VAL[Zod Validation]
-    end
-
     AX -->|HTTPS + Bearer Token| MW
-    SV --> JWT
-    MW --> RBAC
-    MW --> RL
-    MW --> VAL
 ```
 
-### Request Flow — Booking an Appointment
+### Booking Conflict Flow
 
 ```mermaid
 sequenceDiagram
-    participant P as Patient
-    participant F as Frontend
-    participant A as API Server
-    participant D as MongoDB
+    participant P1 as Patient A
+    participant P2 as Patient B
+    participant API as Express API
+    participant DB as MongoDB
 
-    P->>F: Select doctor, date, time
-    F->>A: GET /api/doctors/:id/available-slots?date=...
-    A->>D: Query existing appointments for that date
-    D-->>A: Return booked slots
-    A-->>F: Return available slots only
-    F->>P: Display available time slots
-
-    P->>F: Click "Confirm Appointment"
-    F->>A: POST /api/appointments
-    A->>D: Check partial unique index (doctorId + date + time) for active status
-    
-    alt Slot Available
-        D-->>A: Insert succeeds
-        A->>D: Create audit log entry
-        A-->>F: 201 — Appointment confirmed
-        F->>P: ✅ "Appointment booked successfully!"
-    else Slot Already Taken
-        D-->>A: Duplicate key error (E11000)
-        A-->>F: 409 — Conflict detected
-        F->>P: ❌ "This slot is already booked"
-    end
-```
-
-### Conflict Detection Engine — How Double-Booking is Prevented
-
-```mermaid
-flowchart TD
-    A[Booking Request Arrives] --> B{Compound Index Check}
-    B -->|"doctorId + date + time<br/>is UNIQUE for active status"| C[Accept Booking]
-    B -->|Duplicate Detected| D[MongoDB E11000 Error]
-    D --> E[Return 409 Conflict]
-    C --> F{Application-Level Double Check}
-    F -->|"Query: Any active appointment<br/>for same doctor + date + time?"| G[No Conflict Found]
-    F -->|Conflict Found| H[Return 409 Conflict]
-    G --> I[✅ Appointment Created]
-    I --> J[Audit Log Written with TTL]
-
-    style D fill:#ff4444,color:#fff
-    style E fill:#ff4444,color:#fff
-    style H fill:#ff4444,color:#fff
-    style I fill:#00aa00,color:#fff
-    style J fill:#0066cc,color:#fff
+    P1->>API: POST /api/appointments (09:00)
+    P2->>API: POST /api/appointments (09:00)
+    API->>DB: Insert with partial unique index
+    DB-->>API: Patient A inserted
+    DB-->>API: Patient B E11000 duplicate key
+    API-->>P1: 201 Appointment booked
+    API-->>P2: 409 Conflict — slot already booked
 ```
 
 ---
 
-## 🔐 Security Architecture (10 Layers)
+## Project Structure
 
-```
-┌─────────────────────────────────────────────────────────────┐
-│  Layer 1: CORS Whitelist — Only approved origins allowed    │
-│  Layer 2: Helmet — Security headers (XSS, HSTS, etc.)      │
-│  Layer 3: Rate Limiting — 100 req/15min (10 for auth)       │
-│  Layer 4: JWT Verification — Token expiry + signature       │
-│  Layer 5: Role-Based Access — Patient / Doctor / Admin      │
-│  Layer 6: Zod Schema Validation — Request body sanitization │
-│  Layer 7: Mongoose Strict Mode — Schema enforcement at DB   │
-│  Layer 8: Bcrypt Password Hashing — 12 salt rounds          │
-│  Layer 9: File Upload Filtering — MIME + extension checks   │
-│  Layer 10: Audit Logging — TTL-indexed action trail         │
-└─────────────────────────────────────────────────────────────┘
-```
-
----
-
-## 📂 Project Structure
-
-```
+```text
 Healthcare-booking-platform/
-├── backend/                          # Node.js + Express API
-│   ├── api/
-│   │   └── index.ts                  # Vercel serverless entry point
+├── backend/
+│   ├── api/index.ts                 # Vercel serverless entry point
 │   ├── src/
-│   │   ├── config/
-│   │   │   ├── database.ts           # MongoDB connection with auto-reconnect
-│   │   │   ├── env.ts                # Environment variable validation
-│   │   │   └── swagger.ts            # OpenAPI 3.0 documentation
-│   │   ├── controllers/              # 7 controllers (request/response handling)
-│   │   ├── middleware/
-│   │   │   ├── auth.middleware.ts     # JWT verification + role extraction
-│   │   │   ├── rbac.middleware.ts     # Role-based route protection
-│   │   │   ├── rateLimit.middleware.ts # Configurable rate limiter
-│   │   │   ├── upload.middleware.ts   # Multer file upload with MIME filtering
-│   │   │   └── validate.middleware.ts # Zod schema validation
-│   │   ├── models/                   # 6 Mongoose schemas
-│   │   │   ├── User.ts               # Patient + Doctor + Admin profiles
-│   │   │   ├── Appointment.ts        # Conflict-detection compound index
-│   │   │   ├── MedicalRecord.ts      # File metadata + access control
-│   │   │   ├── Notification.ts       # In-app notification system
-│   │   │   ├── AuditLog.ts           # TTL-indexed action trail
-│   │   │   └── ResetToken.ts         # Password reset with expiry
-│   │   ├── routes/                   # 7 route files (36 endpoints)
-│   │   ├── services/                 # Business logic layer
-│   │   ├── validators/               # Zod schemas for every endpoint
-│   │   └── utils/
-│   │       ├── logger.ts             # Winston (console in prod, files locally)
-│   │       └── ApiError.ts           # Standardized error responses
-│   ├── vercel.json                   # Vercel serverless configuration
-│   └── tsconfig.json                 # TypeScript strict mode
-│
-├── frontend/                         # React 19 + Vite SPA
+│   │   ├── app.ts                   # Express app, middleware, health & root routes
+│   │   ├── config/                  # env.ts, database.ts, swagger.ts
+│   │   ├── controllers/             # 7 thin HTTP controllers
+│   │   ├── middleware/              # auth, rbac, rateLimit, upload, validate, errorHandler
+│   │   ├── models/                  # User, Appointment, Availability, MedicalRecord, Notification, AuditLog
+│   │   ├── routes/                  # 7 Express routers (36 endpoints)
+│   │   ├── services/                # Business logic layer
+│   │   ├── validators/              # Zod request schemas
+│   │   ├── utils/                   # ApiError, auditLog, jwt, logger
+│   │   ├── types/                   # Shared TS interfaces & Express augmentation
+│   │   └── __tests__/               # Jest tests (auth.test.ts, services.test.ts — 52 tests)
+│   ├── vercel.json
+│   ├── jest.config.js
+│   └── tsconfig.json
+├── frontend/
 │   ├── src/
-│   │   ├── api/axios.ts              # Axios interceptors (auto token refresh)
-│   │   ├── store/authStore.ts        # Zustand auth persistence
+│   │   ├── api/axios.ts             # Axios client + single-flight token refresh
+│   │   ├── store/authStore.ts       # Persisted Zustand auth store
+│   │   ├── utils/date.ts            # Safe date parsing & display name helpers
+│   │   ├── components/              # Layout, Navbar, Sidebar, ProtectedRoute
 │   │   ├── pages/
-│   │   │   ├── auth/                 # Login, Register
-│   │   │   ├── patient/              # Dashboard, Doctors, BookAppointment,
-│   │   │   │                         # Appointments, Records, Profile
-│   │   │   ├── doctor/               # Dashboard, Schedule, Appointments
-│   │   │   └── admin/                # Dashboard, Users, Reports
-│   │   └── components/               # Sidebar, ProtectedRoute, Layout
-│   ├── vercel.json                   # SPA rewrite rules
-│   └── vite.config.ts
-│
-├── README.md                         # This file
-└── LICENSE                           # MIT License
+│   │   │   ├── auth/                # Login (with forgot-password modal), Register
+│   │   │   ├── patient/             # Dashboard, Doctors, BookAppointment, Appointments, Records, Profile
+│   │   │   ├── doctor/              # Dashboard, Schedule
+│   │   │   └── admin/               # Dashboard, Users
+│   │   ├── types/index.ts
+│   │   └── App.tsx
+│   ├── vite.config.ts
+│   └── vercel.json
+├── PROJECT_AUDIT_REPORT.md          # Full audit findings & verification results
+└── LICENSE
 ```
 
 ---
 
-## 📡 API Reference (36 Endpoints)
+## API Reference (36 Endpoints)
 
-### Authentication (6 endpoints)
+All endpoints are prefixed with `/api`. Utility routes at root: `GET /`, `GET /health`, `GET /ready`, `GET /api`, `GET /api/docs`, `GET /api/docs.json`.
 
+### Authentication (6)
 | Method | Endpoint | Auth | Description |
 |---|---|---|---|
-| `POST` | `/api/auth/register` | — | Create new account |
-| `POST` | `/api/auth/login` | — | Login, get tokens |
-| `POST` | `/api/auth/refresh` | — | Refresh access token |
-| `POST` | `/api/auth/logout` | ✅ | Invalidate tokens |
-| `POST` | `/api/auth/forgot-password` | — | Request password reset |
-| `POST` | `/api/auth/reset-password` | — | Reset password |
+| `POST` | `/auth/register` | Public | Register patient or doctor |
+| `POST` | `/auth/login` | Public | Login and get access + refresh tokens |
+| `POST` | `/auth/refresh` | Public | Rotate refresh token and issue new pair |
+| `POST` | `/auth/logout` | Auth | Increment `tokenVersion` to revoke tokens |
+| `POST` | `/auth/forgot-password` | Public | Request password reset token |
+| `POST` | `/auth/reset-password/:token` | Public | Reset password with token |
 
-### Users & Doctors (7 endpoints)
-
+### Users (4)
 | Method | Endpoint | Auth | Description |
 |---|---|---|---|
-| `GET` | `/api/users/me` | ✅ | Get current user profile |
-| `PUT` | `/api/users/me` | ✅ | Update own profile |
-| `PUT` | `/api/users/change-password` | ✅ | Change password |
-| `GET` | `/api/users/doctors` | ✅ | List all doctors |
-| `GET` | `/api/users/doctors/:id` | ✅ | Get doctor details |
-| `GET` | `/api/doctors/:id/available-slots` | ✅ | Get available time slots |
-| `PUT` | `/api/doctors/availability` | 🩺 | Update schedule |
+| `GET` | `/users/profile` | Auth | Get current user profile |
+| `PUT` | `/users/profile` | Auth | Update current user profile |
+| `GET` | `/users/doctors` | Auth | List active doctors (filter, search, sort) |
+| `GET` | `/users/doctors/:id` | Auth | Get doctor details |
 
-### Appointments (8 endpoints)
-
+### Doctors & Availability (5)
 | Method | Endpoint | Auth | Description |
 |---|---|---|---|
-| `POST` | `/api/appointments` | ✅ | Book new appointment |
-| `GET` | `/api/appointments` | ✅ | List my appointments |
-| `GET` | `/api/appointments/:id` | ✅ | Get appointment details |
-| `PUT` | `/api/appointments/:id` | ✅ | Update appointment |
-| `PUT` | `/api/appointments/:id/cancel` | ✅ | Cancel with reason |
-| `PUT` | `/api/appointments/:id/complete` | 🩺 | Mark as completed |
-| `PUT` | `/api/appointments/:id/reschedule` | ✅ | Reschedule |
-| `GET` | `/api/appointments/stats` | ✅ | Appointment statistics |
+| `GET` | `/doctors/:doctorId/availability` | Auth | Get doctor availability config |
+| `GET` | `/doctors/:doctorId/available-slots?date=YYYY-MM-DD` | Auth | Get open slots for a date |
+| `POST` | `/doctors/:doctorId/availability/weekly` | Doctor / Admin (self) | Set weekly schedule & slot duration |
+| `POST` | `/doctors/:doctorId/availability/overrides` | Doctor / Admin (self) | Add date-specific override |
+| `PUT` | `/doctors/:doctorId/availability/breaks` | Doctor / Admin (self) | Replace break times |
 
-### Medical Records (5 endpoints)
-
+### Appointments (6)
 | Method | Endpoint | Auth | Description |
 |---|---|---|---|
-| `POST` | `/api/records/upload` | ✅ | Upload medical record |
-| `GET` | `/api/records` | ✅ | List my records |
-| `GET` | `/api/records/:id` | ✅ | Get record details |
-| `GET` | `/api/records/:id/download` | ✅ | Generate download URL |
-| `DELETE` | `/api/records/:id` | ✅ | Delete record |
+| `GET` | `/appointments` | Auth | List appointments (role-scoped, paginated) |
+| `POST` | `/appointments` | Patient | Book appointment |
+| `GET` | `/appointments/:id` | Auth | Get appointment details |
+| `PUT` | `/appointments/:id/reschedule` | Patient / Doctor / Admin | Reschedule appointment |
+| `PUT` | `/appointments/:id/cancel` | Patient / Doctor / Admin | Cancel with reason |
+| `PUT` | `/appointments/:id/complete` | Doctor | Mark completed (with optional notes) |
 
-### Notifications (4 endpoints)
-
+### Medical Records (6)
 | Method | Endpoint | Auth | Description |
 |---|---|---|---|
-| `GET` | `/api/notifications` | ✅ | List notifications |
-| `PUT` | `/api/notifications/:id/read` | ✅ | Mark as read |
-| `PUT` | `/api/notifications/read-all` | ✅ | Mark all as read |
-| `GET` | `/api/notifications/unread-count` | ✅ | Unread count |
+| `GET` | `/records/file/:filename?expires=...&sig=...` | HMAC Signed | Download file (verified signature + expiry) |
+| `POST` | `/records/upload` | Auth | Upload medical record (multipart, max 10MB) |
+| `GET` | `/records` | Auth | List records (role & relationship scoped) |
+| `GET` | `/records/:id` | Auth | Get record metadata |
+| `GET` | `/records/:id/download` | Auth | Generate expiring HMAC-signed URL |
+| `DELETE` | `/records/:id` | Uploader / Admin | Soft delete (hard delete for admin `?hard=true`) |
 
-### Admin (6 endpoints)
-
+### Notifications (5)
 | Method | Endpoint | Auth | Description |
 |---|---|---|---|
-| `GET` | `/api/admin/users` | 👑 | List all users |
-| `GET` | `/api/admin/users/:id` | 👑 | Get user details |
-| `PUT` | `/api/admin/users/:id/status` | 👑 | Activate/deactivate user |
-| `PUT` | `/api/admin/users/:id/role` | 👑 | Change user role |
-| `GET` | `/api/admin/stats` | 👑 | Platform statistics |
-| `GET` | `/api/admin/audit-logs` | 👑 | View audit trail |
+| `POST` | `/notifications/send` | Doctor / Admin | Queue a notification |
+| `GET` | `/notifications` | Auth | List current user's notifications |
+| `GET` | `/notifications/:id` | Auth | Get single notification |
+| `POST` | `/notifications/:id/retry` | Auth | Retry a failed notification |
+| `POST` | `/notifications/queue/process` | Admin | Manually process pending queue |
 
-> **Legend:** ✅ = Any authenticated user · 🩺 = Doctor only · 👑 = Admin only
+### Admin (4)
+| Method | Endpoint | Auth | Description |
+|---|---|---|---|
+| `GET` | `/admin/users` | Admin | List all users (filter, search, paginate) |
+| `PATCH` | `/admin/users/:id/toggle` | Admin | Activate / deactivate user (not self) |
+| `GET` | `/admin/analytics/appointments` | Admin | Status, doctor, daily volume & revenue stats |
+| `GET` | `/admin/audit-logs` | Admin | Paginated audit logs |
 
 ---
 
-## 🛠 Tech Stack
+## Tech Stack
 
-### Backend
-| Technology | Purpose |
+| Layer | Technologies |
 |---|---|
-| **Node.js 22 LTS** | Runtime |
-| **Express.js 4** | HTTP framework |
-| **TypeScript 5 (strict)** | Type safety |
-| **MongoDB + Mongoose 8** | Database + ODM |
-| **JWT (jsonwebtoken)** | Authentication |
-| **bcryptjs** | Password hashing |
-| **Zod** | Request validation |
-| **Winston** | Logging |
-| **Multer** | File uploads |
-| **Swagger UI** | API documentation |
-| **Vitest** | Testing |
-
-### Frontend
-| Technology | Purpose |
-|---|---|
-| **React 19** | UI framework |
-| **Vite** | Build tool |
-| **TypeScript** | Type safety |
-| **Zustand** | State management |
-| **Axios** | HTTP client with interceptors |
-| **React Router 7** | Client-side routing |
-| **Tailwind CSS 4** | Styling |
-| **Lucide React** | Icons |
-| **React Hot Toast** | Notifications |
-| **date-fns** | Date utilities |
-
-### Infrastructure
-| Service | Purpose |
-|---|---|
-| **Vercel** | Frontend + Backend hosting (serverless) |
-| **MongoDB Atlas** | Cloud database (M0 free tier) |
-| **GitHub** | Source control + CI/CD trigger |
+| **Backend** | Node.js 22, Express 4, TypeScript 5 (strict), MongoDB + Mongoose 8, JWT, bcryptjs (12 rounds), Zod 3, Multer, Winston, Helmet, CORS, express-rate-limit, Swagger UI, Jest + ts-jest |
+| **Frontend** | React 19, Vite 8, TypeScript 5.9, React Router 7, Zustand 5, Axios, React Hook Form, Zod 4, Tailwind CSS 3, Lucide React, React Hot Toast, date-fns |
+| **Hosting** | Vercel (serverless backend + SPA frontend), MongoDB Atlas |
 
 ---
 
-## 🚀 Getting Started
+## Local Setup
 
 ### Prerequisites
+- Node.js 18+ (22 LTS recommended)
+- MongoDB running locally (e.g. `mongod`) or a MongoDB Atlas URI
 
-- Node.js 18+ (recommended: 22 LTS)
-- MongoDB (local or Atlas)
-- npm or yarn
-
-### Installation
+### 1. Clone & Install
 
 ```bash
-# Clone the repository
 git clone https://github.com/Sarika-stack23/Healthcare-booking-platform.git
 cd Healthcare-booking-platform
 
-# Install backend dependencies
-cd backend
-npm install
-
-# Install frontend dependencies
-cd ../frontend
-npm install
+cd backend && npm install
+cd ../frontend && npm install
 ```
 
-### Environment Setup
+### 2. Environment Variables
 
-Create `backend/.env`:
-
+`backend/.env`:
 ```env
 PORT=5001
 NODE_ENV=development
 MONGODB_URI=mongodb://localhost:27017/medailockr
-JWT_ACCESS_SECRET=your-64-byte-hex-secret
-JWT_REFRESH_SECRET=another-64-byte-hex-secret
+JWT_ACCESS_SECRET=your-long-random-access-secret
+JWT_REFRESH_SECRET=your-long-random-refresh-secret
 JWT_ACCESS_EXPIRES_IN=15m
 JWT_REFRESH_EXPIRES_IN=7d
-ALLOWED_ORIGINS=http://localhost:5173,http://localhost:5174
+ALLOWED_ORIGINS=http://localhost:5173
 MAX_FILE_SIZE=10485760
 UPLOAD_PATH=uploads/
 ```
 
-### Run Locally
-
-```bash
-# Terminal 1 — Start backend
-cd backend
-npm run dev
-
-# Terminal 2 — Start frontend
-cd frontend
-npm run dev
+`frontend/.env`:
+```env
+VITE_API_BASE_URL=http://localhost:5001/api
 ```
 
-Visit `http://localhost:5174` to use the app.
-
-### Run Tests
+### 3. Run Locally
 
 ```bash
-cd backend
-npm test        # Run all 32 tests
+# Terminal 1 — Backend (http://localhost:5001)
+cd backend && npm run dev
+
+# Terminal 2 — Frontend (http://localhost:5173)
+cd frontend && npm run dev
 ```
 
-### ☁️ Deployment to Vercel
+### 4. Verify Build, Tests & Lint
 
-The platform is designed for seamless deployment on Vercel Serverless.
-
-**Backend Deployment:**
-1. Import the repository into Vercel.
-2. Set the Root Directory to `backend`.
-3. Add all environment variables (including `MONGODB_URI` and `JWT_*` secrets).
-4. **Crucial CORS Setup**: Ensure `ALLOWED_ORIGINS` is set to `*` or your exact frontend URL (e.g., `https://my-frontend.vercel.app`) to prevent CORS 500 errors.
-
-**Frontend Deployment:**
-1. Import the repository into Vercel again.
-2. Set the Root Directory to `frontend`.
-3. Add the `VITE_API_BASE_URL` environment variable pointing to your deployed backend (e.g., `https://my-backend.vercel.app/api`).
+```bash
+npm --prefix backend run build
+npm --prefix backend test       # 52/52 Jest tests
+npm --prefix frontend run build
+npm --prefix frontend run lint
+```
 
 ---
 
-## 📝 License
+## Current Known Limitations
 
-This project is licensed under the **MIT License** — see the [LICENSE](./LICENSE) file for details.
+- Local file uploads are ephemeral on Vercel serverless — use S3/R2/Cloudinary for durable production storage.
+- Notification dispatch and password-reset emails are simulated (no SendGrid/Twilio provider configured yet).
+- `backend` defines a `lint` script but does not yet have `eslint` installed in `devDependencies`.
+- The Vercel frontend URL (`healthcare-booking-platform-ten.vercel.app`) currently returns `HTTP 451` and needs review/redeployment in Vercel.
+- See [PROJECT_AUDIT_REPORT.md](./PROJECT_AUDIT_REPORT.md) for the full audit history and `npm audit` findings.
 
 ---
 
-<div align="center">
+## License
 
-**Built with ❤️ by [Sarika](https://github.com/Sarika-stack23)**
-
-</div>
+MIT — see [LICENSE](./LICENSE).

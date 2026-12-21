@@ -6,7 +6,7 @@
 
 [![React](https://img.shields.io/badge/React-19.x-61DAFB?style=flat-square&logo=react&logoColor=black)](https://react.dev)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.x-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org)
-[![Vite](https://img.shields.io/badge/Vite-6.x-646CFF?style=flat-square&logo=vite&logoColor=white)](https://vitejs.dev)
+[![Vite](https://img.shields.io/badge/Vite-8.x-646CFF?style=flat-square&logo=vite&logoColor=white)](https://vitejs.dev)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow?style=flat-square)](LICENSE)
 
 **The frontend client for MedAILockr — a doctor-first healthcare booking platform.**
@@ -44,7 +44,10 @@ The frontend is built with **React 19 + TypeScript + Vite** for a fast, type-saf
 |---|---|---|
 | **React** | 19.x | UI framework |
 | **TypeScript** | 5.x | Type safety across the entire frontend |
-| **Vite** | 6.x | Build tool + dev server (HMR) |
+| **Vite** | 8.x | Build tool + dev server (HMR) |
+| **Tailwind CSS** | 3.x | Styling |
+| **Zustand** | 5.x | Persisted auth state |
+| **Axios** | 1.x | HTTP client with single-flight token refresh |
 | **ESLint** | 9.x | Code quality and linting |
 
 ---
@@ -72,10 +75,10 @@ frontend/
 │   ├── assets/          # Images, icons, fonts
 │   ├── components/      # Reusable UI components
 │   ├── pages/           # Page-level components
-│   ├── hooks/           # Custom React hooks
-│   ├── services/        # API call functions (axios/fetch)
+│   ├── api/             # Axios client with single-flight token refresh
+│   ├── store/           # Zustand auth store
+│   ├── utils/           # Safe date & display-name helpers
 │   ├── types/           # TypeScript interfaces & types
-│   ├── utils/           # Helper functions
 │   ├── App.tsx          # Root component + routing
 │   └── main.tsx         # Entry point
 ├── index.html           # HTML entry point
